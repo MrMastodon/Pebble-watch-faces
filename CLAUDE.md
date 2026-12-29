@@ -21,7 +21,8 @@ prosjekt. Hold konvensjonen nedenfor når du legger til nye watchfaces.
 ## Byggverktøy
 
 - Bygges med [`pebble-tool`](https://github.com/pebble-dev/pebble-tool)
-  (Rebble-forket), SDK 4.17.
+  (Rebble-forket), SDK 4.44. (LCARS Readout lå på 4.17 til og med v1-kandidaten
+  før alarmvisningen; alarm- og touch-API-ene finnes bare fra 4.44.)
 - Standard flyt: `pebble build`, deretter `pebble install --emulator emery`
   eller installasjon på fysisk klokke via Pebble-telefonappen.
 
@@ -30,8 +31,8 @@ prosjekt. Hold konvensjonen nedenfor når du legger til nye watchfaces.
 - `pebble sdk install latest` kan rapportere feil-exit-kode selv om
   installasjonen faktisk lyktes ("already installed"-tilfellet) — sjekk
   faktisk SDK-status før du konkluderer med feil.
-- `latest` er **ikke** 4.17 lenger (var 4.44 i desember 2026). Prosjektene her
-  bygges mot 4.17 — installer den eksplisitt med `pebble sdk install 4.17`.
+- Sjekk hvilken versjon `latest` gir før du bygger — den flytter seg (var 4.44 i
+  desember 2026). Eldre versjoner installeres eksplisitt: `pebble sdk install 4.17`.
 - Ufullstendige SDK-installasjoner (manglende toolchain-mappe) krever
   avinstallering + reinstallering.
 - `pebble sdk activate <versjon>` skjer ikke alltid automatisk etter
@@ -45,6 +46,9 @@ prosjekt. Hold konvensjonen nedenfor når du legger til nye watchfaces.
   `TimeoutError` på alt. Drep alle før du starter en ny emulator.
 - `pebble send-app-message` med **flere** `--int`-nøkler i samme kall kan stille
   droppes. Send én nøkkel per kall.
+- Emulatoren kan **ikke** simulere touch. `emu-tap` er akselerometer; det finnes
+  ingen `emu-touch`, og ingen måte å sette en alarm. `emu-permission` finnes, men
+  bare for `WatchMicrophone`.
 - Emulatoren krever et aktivt X-display — headless miljøer kan bygge
   (`pebble build`), men ikke starte emulatorvinduet.
 

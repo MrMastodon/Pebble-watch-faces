@@ -16,6 +16,16 @@ module.exports = [
         defaultValue: false
       },
       {
+        type: 'toggle',
+        messageKey: 'ALARM_PEEK',
+        label: 'Double tap for next alarm',
+        defaultValue: true
+      },
+      {
+        type: 'text',
+        defaultValue: 'Tap the screen twice to swap the date for your next alarm, for five seconds.'
+      },
+      {
         type: 'text',
         // Worth saying: the screen is reflective, so a black ground reflects
         // less of the light it depends on. Dark mode is the dimmer choice

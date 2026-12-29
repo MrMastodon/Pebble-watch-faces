@@ -181,9 +181,9 @@ veier lite.
 | Ressurs | Bruk | Tegn |
 |---|---|---|
 | `FONT_ANTONIO_58` | klokkeslett | `[0-9:]` |
-| `FONT_ANTONIO_30` | dato | `[0-9.-]` |
+| `FONT_ANTONIO_30` | dato, alarmtid | `[0-9.:-]` |
 | `FONT_ANTONIO_22` | avlesningsverdier | `[0-9A-Z%°.:?!-]` |
-| `FONT_ANTONIO_16` | batteriprosent, LINK, AM/PM | `[0-9%AIKLMNP]` |
+| `FONT_ANTONIO_16` | batteriprosent, LINK, AM/PM, NEXT ALM | `[0-9%AEIKLMNPRTX-]` |
 
 ## Ikoner
 
@@ -198,6 +198,43 @@ Telefonen sender `is_day` fra Open-Meteo, som styrer valget.
 
 Kilde-SVG-ene ligger i `resources/images/src/`, og PNG-ene bygges av
 `tools/make_icons.py`.
+
+## Neste alarm (dobbelttrykk)
+
+Dobbelttrykk på skjermen bytter datofeltet med neste alarm i fem sekunder, og
+`STARDATE`-etiketten med `NEXT ALM`. Av/på i innstillingspanelet, default på —
+et dobbelttrykk gjorde ingenting før, så den endrer ingenting før man trykker.
+
+Krever **SDK 4.44**: både `alarm_service_peek_next()` og `touch_service_*`
+mangler i 4.17.
+
+Pebble har ingen dobbelttrykk-gjenkjenner — `tap_recognizer_create()` kjenner
+bare «a single tap from a single finger» og tar ingen teller. Paringen ligger
+derfor i `src/c/alarm_peek.h` som en ren funksjon, med 300 ms vindu, og
+nullstiller seg ved treff så et raskt trippeltrykk gir ett par og ikke to.
+
+Etiketten er malt inn i illustrasjonen, så kikket maler over den: nøyaktig
+`x63..126, y92..103`. Det er null klaring — den oransje blokka slutter på x62
+og den røde baren starter på x127 — så rektangelet må treffe eksakt. Målt i
+emulatoren: null piksler endres utenfor feltet.
+
+`NEXT ALM` ble valgt fordi `NEXT ALARM` er 65 px i et 64 px felt. 51 px er
+praktisk talt samme bredde som `STARDATE` (50 px), så etiketten har samme
+visuelle vekt som den den erstatter.
+
+Alarmtiden formateres gjennom `clock_format_12h()`, samme vei som klokka, så
+kikket følger 12/24-timersvalget i stedet for å finne på sitt eget. Uten alarm
+satt vises `--:--`.
+
+Touch-abonnementet holdes bare mens funksjonen er på, og
+`touch_service_is_enabled()` sjekkes først, så vi aldri abonnerer på en klokke
+uten touchskjerm. Sensoren skanner uansett kontinuerlig for å slå på baklyset,
+så abonnementet legger ikke til en sensor som ellers ville vært av.
+
+**Det emulatoren ikke kan:** den har ingen touch-simulering i det hele tatt
+(`emu-tap` er akselerometer, det finnes ingen `emu-touch`), og det går ikke an
+å sette en alarm i den. Tidsvinduet dekkes derfor av `tools/test_alarm_peek.c`
+på verten, og selve trykket og en ekte alarm kan bare prøves på klokka.
 
 ## Tillatelser
 
@@ -297,7 +334,7 @@ tilleggsendring.
 ## Innstillinger
 
 Panelet er bygget med **Clay** (`pebble-clay`, `src/pkjs/config.js`), som
-krever `enableMultiJS` — den var allerede på. Fem innstillinger:
+krever `enableMultiJS` — den var allerede på. Seks innstillinger:
 
 | Innstilling | Valg | Virker |
 |---|---|---|
@@ -306,11 +343,12 @@ krever `enableMultiJS` — den var allerede på. Fem innstillinger:
 | Vibrering ved brudd | av / kort / lang | `buzz()` på klokka |
 | Timesignal | av / på | sjekk på `tm_min == 0` i tick-handleren |
 | Dark mode | av / på | bytter bakgrunn, ikonsett og tekstfarger |
+| Dobbelttrykk for alarm | av / på | abonnerer på touch, viser alarm i 5 s |
 
 12/24-timers visning står med vilje **ikke** her — den leses av klokkas egen
 innstilling, se avsnittet over.
 
-Alle fem persisteres på klokka (`PKEY_DATE_FORMAT` og utover), så de
+Alle seks persisteres på klokka (`PKEY_DATE_FORMAT` og utover), så de
 overlever en omstart uten å vente på telefonen. Clay sender select-verdier som
 strenger og toggles som byte, så mottakssiden godtar begge former i stedet for
 å anta én.

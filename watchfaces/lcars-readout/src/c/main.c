@@ -1,6 +1,7 @@
 #include <pebble.h>
 #include "lcars_theme.h"
 #include "clock_format.h"
+#include "alarm_peek.h"
 
 static Window *s_window;
 static Layer *s_canvas;
@@ -44,6 +45,14 @@ static bool s_temp_fahrenheit = false;
 static int  s_vibe_bt = VIBE_SHORT;
 static bool s_vibe_hourly = false;
 static bool s_dark = false;
+static bool s_alarm_peek_enabled = true;
+
+// Peek state. s_peek_digits is empty when the date is showing normally, which
+// is what selects the peek path in the draw code.
+static char s_peek_digits[8];
+static char s_peek_suffix[4];
+static AppTimer *s_peek_timer;
+static uint64_t s_last_tap_ms;
 
 // Persisted so the last weather reading survives a watchface reload rather
 // than blanking out until the phone answers again.
@@ -55,6 +64,7 @@ static bool s_dark = false;
 #define PKEY_VIBE_BT     6
 #define PKEY_VIBE_HOURLY 7
 #define PKEY_DARK_MODE   8
+#define PKEY_ALARM_PEEK  9
 
 // Defined down with the rest of the resource lifecycle, but called from
 // inbox_received() well above it.
@@ -131,6 +141,47 @@ static void draw_clock(GContext *ctx) {
             AMPM_W, AMPM_H, GTextAlignmentLeft);
 }
 
+// While the peek is up, the date field carries the alarm and the STARDATE
+// caption is covered over. The caption is part of the artwork, so this paints
+// the ground colour across exactly the measured 64x12 the word occupies — any
+// wider and it would eat into the orange block at x62 or the red bar at x127.
+//
+// The time is formatted the same way the clock is, through clock_format_12h(),
+// so the peek follows the watch's 12/24-hour setting instead of inventing its
+// own.
+static void draw_peek(GContext *ctx) {
+  graphics_context_set_fill_color(ctx, ground_colour());
+  graphics_fill_rect(ctx, GRect(LABEL_X, LABEL_Y, LABEL_W, LABEL_H), 0, GCornerNone);
+
+  graphics_context_set_text_color(ctx, text_on_ground());
+  draw_text(ctx, "NEXT ALM", s_font_batt, LABEL_X, LABEL_Y, LABEL_W, LABEL_H,
+            GTextAlignmentCenter);
+
+  if (s_peek_suffix[0] == '\0') {
+    draw_text(ctx, s_peek_digits, s_font_date, CONT_X, DATE_Y, CONT_W, DATE_H,
+              GTextAlignmentCenter);
+    return;
+  }
+
+  // Same combined centring as draw_clock(): measure both and centre the pair,
+  // so the block does not shuffle sideways as the digits change width.
+  GSize digits = graphics_text_layout_get_content_size(
+      s_peek_digits, s_font_date, GRect(0, 0, CONT_W, DATE_H + 6),
+      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft);
+  GSize suffix = graphics_text_layout_get_content_size(
+      s_peek_suffix, s_font_batt, GRect(0, 0, AMPM_W, AMPM_H + 6),
+      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft);
+
+  int total = digits.w + AMPM_GAP + suffix.w;
+  int x = CONT_X + (CONT_W - total) / 2;
+  if (x < CONT_X) x = CONT_X;
+
+  draw_text(ctx, s_peek_digits, s_font_date, x, DATE_Y, digits.w, DATE_H,
+            GTextAlignmentLeft);
+  draw_text(ctx, s_peek_suffix, s_font_batt, x + digits.w + AMPM_GAP,
+            DATE_Y + DATE_H - AMPM_H - 2, AMPM_W, AMPM_H, GTextAlignmentLeft);
+}
+
 static void canvas_update_proc(Layer *layer, GContext *ctx) {
   // Verified: passing a NULL bitmap here takes the watchface down. The
   // background is the largest allocation on the heap, so it is the one most
@@ -147,8 +198,12 @@ static void canvas_update_proc(Layer *layer, GContext *ctx) {
   graphics_context_set_text_color(ctx, text_on_ground());
 
   draw_clock(ctx);
-  draw_text(ctx, s_date_text, s_font_date, CONT_X, DATE_Y, CONT_W, DATE_H,
-            GTextAlignmentCenter);
+  if (s_peek_digits[0] != '\0') {
+    draw_peek(ctx);
+  } else {
+    draw_text(ctx, s_date_text, s_font_date, CONT_X, DATE_Y, CONT_W, DATE_H,
+              GTextAlignmentCenter);
+  }
   // These two sit on LCARS blocks that keep their colour in both themes, so
   // they stay black while everything else follows the ground.
   graphics_context_set_text_color(ctx, C_TEXT_ON_BLOCK);
@@ -246,6 +301,72 @@ static void update_time(struct tm *t) {
   if (s_date_format == DATE_MDY) fmt = "%m.%d.%Y";
   else if (s_date_format == DATE_ISO) fmt = "%Y-%m-%d";
   strftime(s_date_text, sizeof(s_date_text), fmt, t);
+}
+
+// ---------------------------------------------------------------------------
+// Alarm peek
+// ---------------------------------------------------------------------------
+
+static void end_peek(void *unused) {
+  s_peek_timer = NULL;
+  s_peek_digits[0] = '\0';
+  s_peek_suffix[0] = '\0';
+  if (s_canvas) layer_mark_dirty(s_canvas);
+}
+
+static void start_peek(void) {
+  time_t when;
+  if (alarm_service_peek_next(&when)) {
+    struct tm *t = localtime(&when);
+    if (clock_is_24h_style()) {
+      strftime(s_peek_digits, sizeof(s_peek_digits), "%H:%M", t);
+      s_peek_suffix[0] = '\0';
+    } else {
+      clock_format_12h(t->tm_hour, t->tm_min,
+                       s_peek_digits, sizeof(s_peek_digits),
+                       s_peek_suffix, sizeof(s_peek_suffix));
+    }
+  } else {
+    strcpy(s_peek_digits, "--:--");
+    s_peek_suffix[0] = '\0';
+  }
+
+  // Tapping again while it is up restarts the five seconds rather than
+  // stacking a second timer on top of the first.
+  if (s_peek_timer) app_timer_cancel(s_peek_timer);
+  s_peek_timer = app_timer_register(ALARM_PEEK_MS, end_peek, NULL);
+
+  if (s_canvas) layer_mark_dirty(s_canvas);
+}
+
+static void touch_handler(const TouchEvent *event, void *context) {
+  // Only the moment of contact matters; liftoff and drags are somebody else's
+  // gesture.
+  if (!event || event->type != TouchEvent_Touchdown) return;
+
+  time_t s; uint16_t ms;
+  time_ms(&s, &ms);
+  uint64_t now = (uint64_t)s * 1000 + ms;
+
+  if (alarm_peek_is_double_tap(now, &s_last_tap_ms)) start_peek();
+}
+
+// Subscribing powers the touch sensor, so only hold it while the feature is on.
+// On a watch without a touchscreen touch_service_is_enabled() is false and we
+// never subscribe at all.
+static void apply_alarm_peek_setting(void) {
+  static bool subscribed = false;
+
+  if (s_alarm_peek_enabled && !subscribed) {
+    if (!touch_service_is_enabled()) return;
+    touch_service_subscribe(touch_handler, NULL);
+    subscribed = true;
+  } else if (!s_alarm_peek_enabled && subscribed) {
+    touch_service_unsubscribe();
+    subscribed = false;
+    if (s_peek_timer) { app_timer_cancel(s_peek_timer); s_peek_timer = NULL; }
+    end_peek(NULL);
+  }
 }
 
 static void update_health(void) {
@@ -371,6 +492,15 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     s_vibe_hourly = t->value->int32 != 0;
     persist_write_bool(PKEY_VIBE_HOURLY, s_vibe_hourly);
   }
+  if ((t = dict_find(iter, MESSAGE_KEY_ALARM_PEEK))) {
+    bool on = (t->type == TUPLE_CSTRING) ? (atoi(t->value->cstring) != 0)
+                                         : (t->value->int32 != 0);
+    if (on != s_alarm_peek_enabled) {
+      s_alarm_peek_enabled = on;
+      persist_write_bool(PKEY_ALARM_PEEK, s_alarm_peek_enabled);
+      apply_alarm_peek_setting();
+    }
+  }
   if ((t = dict_find(iter, MESSAGE_KEY_DARK_MODE))) {
     bool dark = (t->type == TUPLE_CSTRING) ? (atoi(t->value->cstring) != 0)
                                            : (t->value->int32 != 0);
@@ -494,6 +624,7 @@ static void init(void) {
   // Restored before the window is pushed, so window_load picks the right set
   // straight away rather than loading the light theme and swapping it out.
   if (persist_exists(PKEY_DARK_MODE))   s_dark = persist_read_bool(PKEY_DARK_MODE);
+  if (persist_exists(PKEY_ALARM_PEEK))  s_alarm_peek_enabled = persist_read_bool(PKEY_ALARM_PEEK);
 
   if (persist_exists(PKEY_DAY)) {
     s_is_day = persist_read_bool(PKEY_DAY);
@@ -522,6 +653,8 @@ static void init(void) {
   // edge, and without this the first callback would look like a fresh drop.
   s_connected = connection_service_peek_pebble_app_connection();
 
+  apply_alarm_peek_setting();
+
   tick_timer_service_subscribe(MINUTE_UNIT, tick_handler);
   battery_state_service_subscribe(update_battery);
   connection_service_subscribe((ConnectionHandlers) {
@@ -539,6 +672,9 @@ static void init(void) {
 }
 
 static void deinit(void) {
+  if (s_peek_timer) app_timer_cancel(s_peek_timer);
+  s_alarm_peek_enabled = false;
+  apply_alarm_peek_setting();   // unsubscribes the touch service if it is held
   tick_timer_service_unsubscribe();
   battery_state_service_unsubscribe();
   connection_service_unsubscribe();

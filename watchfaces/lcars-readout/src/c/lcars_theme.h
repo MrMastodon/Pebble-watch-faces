@@ -75,6 +75,18 @@
 #define AMPM_H 16
 #define AMPM_Y 59
 
+// The STARDATE caption is painted into the artwork, so showing anything else
+// there means covering it. Measured in the bitmap: the word sits at x63..126,
+// y92..103 with *no* clearance — the orange block ends at x62 and the red bar
+// starts at x127 — so this rectangle has to be exact.
+#define LABEL_X 63
+#define LABEL_Y 92
+#define LABEL_W 64
+#define LABEL_H 12
+
+// How long the next alarm replaces the date after a double tap.
+#define ALARM_PEEK_MS 5000
+
 #define DATE_Y 109
 #define DATE_H 32
 

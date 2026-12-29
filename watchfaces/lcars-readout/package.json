@@ -54,7 +54,8 @@
       "TEMP_UNIT",
       "VIBE_BT",
       "VIBE_HOURLY",
-      "DARK_MODE"
+      "DARK_MODE",
+      "ALARM_PEEK"
     ],
     "resources": {
       "media": [
@@ -80,7 +81,7 @@
           "type": "font",
           "name": "FONT_ANTONIO_30",
           "file": "fonts/Antonio-Bold.ttf",
-          "characterRegex": "[0-9.-]"
+          "characterRegex": "[0-9.:-]"
         },
         {
           "type": "font",
@@ -92,7 +93,7 @@
           "type": "font",
           "name": "FONT_ANTONIO_16",
           "file": "fonts/Antonio-Bold.ttf",
-          "characterRegex": "[0-9%AIKLMNP]"
+          "characterRegex": "[0-9%AEIKLMNPRTX-]"
         },
         {
           "type": "bitmap",
