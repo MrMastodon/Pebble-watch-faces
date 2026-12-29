@@ -216,12 +216,21 @@ snakker med én vert.
 
 Ingen er påkrevd — klokke, dato og batteri virker uten alle tre.
 
-**Nøkkelen er foreløpig passiv.** Verifisert mot begge installerbare SDK-er:
-`grep -rl usesPermissions` gir null treff i byggeverktøyene til 4.17 og 4.44, og
-`generate_appinfo.py` er funksjonelt identisk i de to. 4.44 er nyeste på alle
-kanaler. Men SDK-en kopierer ukjente nøkler videre, så deklarasjonen **havner
-ordrett i `appinfo.json` i `.pbw`-en** — bekreftet ved å pakke ut bygget. Den
-ligger altså klar for en telefonapp eller SDK som leser den.
+`manifestVersion: 2` i samme blokk er det som avgjør Legacy-statusen: uten den
+regnes appen som bygget før tillatelser fantes og får alt automatisk.
+
+**Begge nøklene er håndsatt, ikke SDK-genererte.** Verifisert mot begge
+installerbare SDK-er: `grep -rl usesPermissions` gir null treff i
+byggeverktøyene til 4.17 og 4.44, `generate_appinfo.py` er funksjonelt identisk
+i de to, og 4.44 er nyeste på alle kanaler — en SDK-oppgradering ville ikke
+hjulpet. Men SDK-en kopierer ukjente nøkler i `pebble`-blokka rett videre, så
+begge **havner ordrett i `appinfo.json` i `.pbw`-en**. Bekreftet ved å pakke ut
+bygget.
+
+Det betyr at vi stempler et flagg SDK-en selv ikke lager. Kommer en SDK som
+genererer `manifestVersion` på egen hånd, skal vår håndsatte linje ut — ellers
+risikerer vi å overstyre den. Og siden emulatoren ikke har tillatelsesmodellen,
+er telefonen eneste sted dette kan prøves på ordentlig.
 
 ### Når noe nektes
 

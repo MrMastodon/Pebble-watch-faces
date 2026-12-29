@@ -23,6 +23,7 @@
       "location",
       "health"
     ],
+    "manifestVersion": 2,
     "usesPermissions": [
       {
         "name": "Internet",
