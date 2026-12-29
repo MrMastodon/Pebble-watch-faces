@@ -45,7 +45,7 @@ static bool s_temp_fahrenheit = false;
 static int  s_vibe_bt = VIBE_SHORT;
 static bool s_vibe_hourly = false;
 static bool s_dark = false;
-static bool s_alarm_peek_enabled = true;
+static int s_tap_sensitivity = TAP_FIRM;
 
 // Peek state. s_peek_digits is empty when the date is showing normally, which
 // is what selects the peek path in the draw code.
@@ -53,6 +53,7 @@ static char s_peek_digits[8];
 static char s_peek_suffix[4];
 static AppTimer *s_peek_timer;
 static uint64_t s_last_tap_ms;
+static uint64_t s_last_spike_ms;
 
 // Persisted so the last weather reading survives a watchface reload rather
 // than blanking out until the phone answers again.
@@ -362,17 +363,59 @@ static void tap_handler(AccelAxisType axis, int32_t direction) {
   if (alarm_peek_is_double_tap(now, &s_last_tap_ms)) start_peek();
 }
 
-// Only hold the tap service while the feature is on. There is no availability
-// check to make: every Pebble has an accelerometer, unlike the touchscreen.
-static void apply_alarm_peek_setting(void) {
-  static bool subscribed = false;
+// The softer settings read raw samples instead of leaning on the firmware's
+// fixed threshold. Each sample carries its own timestamp, so a knock is dated
+// by when it happened rather than by when the batch was delivered — at 100Hz a
+// batch spans a quarter second, which is half the double-tap window.
+static void accel_data_handler(AccelData *data, uint32_t num_samples) {
+  int32_t threshold = (s_tap_sensitivity == TAP_LIGHT) ? ALARM_TAP_LIGHT_MG
+                                                       : ALARM_TAP_MEDIUM_MG;
 
-  if (s_alarm_peek_enabled && !subscribed) {
-    accel_tap_service_subscribe(tap_handler);
-    subscribed = true;
-  } else if (!s_alarm_peek_enabled && subscribed) {
+  time_t s; uint16_t ms;
+  time_ms(&s, &ms);
+  uint64_t arrival = (uint64_t)s * 1000 + ms;
+
+  for (uint32_t i = 0; i < num_samples; i++) {
+    if (data[i].did_vibrate) continue;   // our own buzz is not a knock
+    uint64_t when = alarm_peek_sample_time(arrival, i, num_samples,
+                                           1000 / ACCEL_SAMPLING_100HZ);
+    if (alarm_peek_is_spike(data[i].x, data[i].y, data[i].z, threshold,
+                            when, &s_last_spike_ms)) {
+      if (alarm_peek_is_double_tap(when, &s_last_tap_ms)) {
+        start_peek();
+        return;
+      }
+    }
+  }
+}
+
+// Hold exactly one accelerometer service, chosen by sensitivity, and only while
+// the feature is on. Switching levels tears the old one down first, so the two
+// can never both be running.
+static void apply_alarm_peek_setting(void) {
+  static int held = TAP_OFF;
+
+  if (held == s_tap_sensitivity) return;
+
+  if (held == TAP_FIRM) {
     accel_tap_service_unsubscribe();
-    subscribed = false;
+  } else if (held != TAP_OFF) {
+    accel_data_service_unsubscribe();
+  }
+
+  if (s_tap_sensitivity == TAP_FIRM) {
+    accel_tap_service_subscribe(tap_handler);
+  } else if (s_tap_sensitivity != TAP_OFF) {
+    // 100Hz because a knock is over in milliseconds; at 25Hz the spike falls
+    // between samples often enough to miss it. 25 samples a batch is the cap,
+    // so this wakes the watchface four times a second.
+    accel_service_set_sampling_rate(ACCEL_SAMPLING_100HZ);
+    accel_data_service_subscribe(25, accel_data_handler);
+  }
+
+  held = s_tap_sensitivity;
+
+  if (s_tap_sensitivity == TAP_OFF) {
     if (s_peek_timer) { app_timer_cancel(s_peek_timer); s_peek_timer = NULL; }
     end_peek(NULL);
   }
@@ -502,11 +545,11 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     persist_write_bool(PKEY_VIBE_HOURLY, s_vibe_hourly);
   }
   if ((t = dict_find(iter, MESSAGE_KEY_ALARM_PEEK))) {
-    bool on = (t->type == TUPLE_CSTRING) ? (atoi(t->value->cstring) != 0)
-                                         : (t->value->int32 != 0);
-    if (on != s_alarm_peek_enabled) {
-      s_alarm_peek_enabled = on;
-      persist_write_bool(PKEY_ALARM_PEEK, s_alarm_peek_enabled);
+    int level = (t->type == TUPLE_CSTRING) ? atoi(t->value->cstring)
+                                           : (int)t->value->int32;
+    if (level >= TAP_OFF && level <= TAP_LIGHT && level != s_tap_sensitivity) {
+      s_tap_sensitivity = level;
+      persist_write_int(PKEY_ALARM_PEEK, s_tap_sensitivity);
       apply_alarm_peek_setting();
     }
   }
@@ -633,7 +676,7 @@ static void init(void) {
   // Restored before the window is pushed, so window_load picks the right set
   // straight away rather than loading the light theme and swapping it out.
   if (persist_exists(PKEY_DARK_MODE))   s_dark = persist_read_bool(PKEY_DARK_MODE);
-  if (persist_exists(PKEY_ALARM_PEEK))  s_alarm_peek_enabled = persist_read_bool(PKEY_ALARM_PEEK);
+  if (persist_exists(PKEY_ALARM_PEEK))  s_tap_sensitivity = persist_read_int(PKEY_ALARM_PEEK);
 
   if (persist_exists(PKEY_DAY)) {
     s_is_day = persist_read_bool(PKEY_DAY);
@@ -682,8 +725,8 @@ static void init(void) {
 
 static void deinit(void) {
   if (s_peek_timer) app_timer_cancel(s_peek_timer);
-  s_alarm_peek_enabled = false;
-  apply_alarm_peek_setting();   // unsubscribes the tap service if it is held
+  s_tap_sensitivity = TAP_OFF;
+  apply_alarm_peek_setting();   // drops whichever accelerometer service is held
   tick_timer_service_unsubscribe();
   battery_state_service_unsubscribe();
   connection_service_unsubscribe();

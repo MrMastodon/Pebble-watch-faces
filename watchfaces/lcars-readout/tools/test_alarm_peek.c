@@ -63,7 +63,55 @@ int main(void) {
     }
   }
 
-  if (failures == 0) { printf("ok: 9 double-tap cases + slow tapping\n"); return 0; }
+  // --- soft tap detection ------------------------------------------------
+  // A watch at rest reads ~1000 mG down whichever way it is tilted. None of
+  // these resting poses may look like a knock.
+  uint64_t spike = 0;
+  check("at rest, screen up",    alarm_peek_is_spike(0, 0, 1000, ALARM_TAP_LIGHT_MG, 1000, &spike), false);
+  check("at rest, on its side",  alarm_peek_is_spike(1000, 0, 0, ALARM_TAP_LIGHT_MG, 1000, &spike), false);
+  check("at rest, tilted",       alarm_peek_is_spike(580, 580, 580, ALARM_TAP_LIGHT_MG, 1000, &spike), false);
+
+  // A firm knock clears every level.
+  spike = 0;
+  check("firm knock / light",  alarm_peek_is_spike(0, 0, 2600, ALARM_TAP_LIGHT_MG, 1000, &spike), true);
+  spike = 0;
+  check("firm knock / medium", alarm_peek_is_spike(0, 0, 2600, ALARM_TAP_MEDIUM_MG, 1000, &spike), true);
+
+  // A gentle one clears only the light setting — which is the whole point.
+  spike = 0;
+  check("gentle knock / light",  alarm_peek_is_spike(0, 0, 2000, ALARM_TAP_LIGHT_MG, 1000, &spike), true);
+  spike = 0;
+  check("gentle knock / medium", alarm_peek_is_spike(0, 0, 2000, ALARM_TAP_MEDIUM_MG, 1000, &spike), false);
+
+  // The direction of the knock must not matter.
+  spike = 0;
+  check("knock from below", alarm_peek_is_spike(0, 0, -2600, ALARM_TAP_LIGHT_MG, 1000, &spike), true);
+
+  // One knock rings through several samples; only the first counts.
+  spike = 0;
+  check("ring: first sample",  alarm_peek_is_spike(0, 0, 2600, ALARM_TAP_LIGHT_MG, 1000, &spike), true);
+  check("ring: +20ms ignored", alarm_peek_is_spike(0, 0, 2600, ALARM_TAP_LIGHT_MG, 1020, &spike), false);
+  check("ring: +100ms ignored",alarm_peek_is_spike(0, 0, 2600, ALARM_TAP_LIGHT_MG, 1100, &spike), false);
+  // ...but a genuine second knock, after the ringing has died down, does.
+  check("second knock +200ms", alarm_peek_is_spike(0, 0, 2600, ALARM_TAP_LIGHT_MG, 1200, &spike), true);
+
+  // --- dating samples from batch arrival ---------------------------------
+  // A batch of 25 at 100Hz spans 240ms; the last sample is the newest.
+  check("last sample is the arrival time",
+        alarm_peek_sample_time(10000, 24, 25, 10) == 10000, true);
+  check("first sample is 240ms older",
+        alarm_peek_sample_time(10000, 0, 25, 10) == 9760, true);
+  check("samples are 10ms apart",
+        alarm_peek_sample_time(10000, 10, 25, 10) ==
+        alarm_peek_sample_time(10000, 9, 25, 10) + 10, true);
+  // Must not wrap below zero on a clock that has barely started.
+  check("no underflow near zero",
+        alarm_peek_sample_time(50, 0, 25, 10) == 0, true);
+
+  if (failures == 0) {
+    printf("ok: 9 double-tap + slow tapping + 12 soft-tap + 4 timing cases\n");
+    return 0;
+  }
   printf("%d failure(s)\n", failures);
   return 1;
 }

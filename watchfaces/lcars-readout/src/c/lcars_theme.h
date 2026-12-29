@@ -136,6 +136,19 @@ typedef enum {
   DATE_ISO = 2,   // 2026-12-31
 } DateFormat;
 
+// Tap sensitivity. FIRM uses the firmware's own detector, which costs nothing
+// but needs a real knock — its threshold is fixed and the SDK exposes no way to
+// change it. The softer two read raw accelerometer samples instead and decide
+// for themselves, which means the watchface is woken several times a second
+// instead of once a minute. That is why FIRM is the default: the cost is only
+// paid by someone who asks for a lighter touch.
+typedef enum {
+  TAP_OFF    = 0,
+  TAP_FIRM   = 1,
+  TAP_MEDIUM = 2,
+  TAP_LIGHT  = 3,
+} TapSensitivity;
+
 typedef enum {
   VIBE_OFF   = 0,
   VIBE_SHORT = 1,

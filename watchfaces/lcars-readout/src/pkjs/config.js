@@ -16,14 +16,31 @@ module.exports = [
         defaultValue: false
       },
       {
-        type: 'toggle',
+        type: 'select',
         messageKey: 'ALARM_PEEK',
         label: 'Double tap for next alarm',
-        defaultValue: true
+        // Firm is the watch's own tap detector, which costs no battery. The
+        // softer two read the accelerometer directly, which wakes the
+        // watchface several times a second — so that cost is opt-in.
+        defaultValue: '1',
+        options: [
+          { label: 'Off', value: '0' },
+          { label: 'Firm tap', value: '1' },
+          { label: 'Medium tap', value: '2' },
+          { label: 'Light tap', value: '3' }
+        ]
       },
       {
         type: 'text',
-        defaultValue: 'Tap the watch twice to swap the date for your next alarm, for five seconds.'
+        defaultValue: 'Tap the watch twice, quickly, to swap the date for your next alarm for five seconds. The taps are felt by the motion sensor, not the touchscreen, so a tap anywhere on the watch counts — the case as well as the glass.'
+      },
+      {
+        type: 'text',
+        defaultValue: 'Firm uses the watch\'s own tap detector and costs no battery, but needs a deliberate knock. Medium and Light read the motion sensor directly to catch a gentler tap, which wakes the watchface several times a second and will shorten battery life.'
+      },
+      {
+        type: 'text',
+        defaultValue: 'Touch is not used because Pebble does not yet deliver touch events to watchfaces. When it does, this will move to a double tap on the screen.'
       },
       {
         type: 'text',

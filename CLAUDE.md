@@ -55,6 +55,12 @@ prosjekt. Hold konvensjonen nedenfor når du legger til nye watchfaces.
   watchface». `touch_service_is_enabled()` svarer `true` likevel, og baklyset
   tenner av systemet, så ingen av delene er tegn på at facet får trykket. Bruk
   `accel_tap_service_subscribe()` i stedet; den virker (verifisert med `emu-tap`).
+- `emu-accel custom` lar akselerometeret bli stående på filas **siste** prøve.
+  Ender fila i en spike, spiker den for alltid. Nullstill med
+  `emu-accel gravity-z` mellom forsøk — ellers viser en før/etter-sammenligning
+  null endring fordi tilstanden alt var utløst, ikke fordi den ikke ble det.
+- Injiserte accel-prøver får ikke brukbare `AccelData.timestamp`. Dater prøver
+  ut fra batchens ankomsttid hvis logikken er tidsavhengig.
 - Emulatoren krever et aktivt X-display — headless miljøer kan bygge
   (`pebble build`), men ikke starte emulatorvinduet.
 

@@ -219,6 +219,30 @@ tenner er heller ikke noe tegn — systemet gjør det uansett.
 Å banke på skjermen registreres like fullt, bare gjennom akselerometeret. Gesten
 er den samme; det er sensoren som leser den som er byttet.
 
+### Følsomhet
+
+Firmware-detektoren har fast terskel, og SDK-en eksponerer ingen måte å endre
+den på — `accel_tap_service_subscribe()` tar bare en handler. Den krever et
+bestemt bank. Derfor er innstillingen firetrinns:
+
+| Nivå | Hvordan | Kostnad |
+|---|---|---|
+| Off | — | — |
+| **Firm** (standard) | firmwarens egen detektor | ingen |
+| Medium | rådata, 1500 mG over hvile | vekker facet 4×/sek |
+| Light | rådata, 900 mG over hvile | vekker facet 4×/sek |
+
+De to myke leser akselerometeret selv ved 100 Hz. Det tar facet fra én vekking
+i minuttet til fire i sekundet, så kostnaden er noe man velger, ikke noe alle
+betaler. Terskelen måles på avviket fra hvilegravitasjon, ikke på absoluttverdi,
+så gesten virker uansett hvilken vinkel håndleddet står i.
+
+Prøvene dateres **bakover fra batchens ankomst**, ikke fra
+`AccelData.timestamp`. En batch på 25 ved 100 Hz spenner 240 ms — halve
+dobbelttrykk-vinduet — og emulatoren fyller ikke feltet med noe brukbart for
+injiserte data. Utregning fra ankomst er deterministisk og avhenger ikke av at
+SDK-en fyller et felt.
+
 Pebble har ingen dobbelttrykk-gjenkjenner, så paringen ligger i
 `src/c/alarm_peek.h` som en ren funksjon med **500 ms** vindu — romsligere enn
 de 300 en touchskjerm ville fått, fordi to bank på en klokke lander lenger fra
@@ -243,14 +267,28 @@ Touch-abonnementet holdes bare mens funksjonen er på, og
 uten touchskjerm. Sensoren skanner uansett kontinuerlig for å slå på baklyset,
 så abonnementet legger ikke til en sensor som ellers ville vært av.
 
-Hele veien er verifisert i emulatoren med `emu-tap`: to tap utløste kikket,
+Hele veien er verifisert i emulatoren. Med `emu-tap` for firmware-veien og
+`emu-accel custom` for den myke: to bank på 2200 mG — under firmware-terskelen —
+utløste kikket på Light. To tap utløste kikket,
 `NEXT ALM` og `--:--` ble tegnet, og etter fem sekunder var datoen tilbake med
 null pikslers avvik. Tidsvinduet måtte settes midlertidig vidt under den testen,
 siden to `emu-tap`-kall ikke rekker 500 ms — selve paringen dekkes i stedet av
 `tools/test_alarm_peek.c` på verten.
 
-**Det emulatoren ikke kan:** sette en alarm. Bare `--:--`-grenen er sett her;
-et ekte klokkeslett må prøves på klokka.
+**Det emulatoren ikke kan:** sette en alarm, så bare `--:--`-grenen er sett her.
+Den daterer heller ikke injiserte prøver troverdig, så paringen måtte prøves med
+to separate `emu-accel`-kall og et midlertidig vidt vindu; selve
+tidsberegningen dekkes av verttesten.
+
+**Fallgruve ved testing:** `emu-accel custom` lar akselerometeret bli stående på
+filas siste prøve. Ender fila i en spike, spiker den for alltid, kikket blir
+hengende, og en før/etter-sammenligning viser null endring — som ser ut som at
+ingenting ble utløst. Nullstill med `emu-accel gravity-z` mellom forsøk, og
+sjekk at «før»-bildet faktisk viser datoen.
+
+Touch brukes ikke fordi Pebble ennå ikke leverer touch-hendelser til urskiver.
+Blir det tilgjengelig, flyttes gesten til et dobbelttrykk på skjermen —
+innstillingspanelet sier det samme til brukeren.
 
 ## Tillatelser
 
