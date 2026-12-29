@@ -47,6 +47,30 @@ DARK_MAP = {
 }
 
 
+# The lower elbow's vertical run darkens downward, a step at a time. The
+# artwork draws it as orange/orange/salmon/red; this deepens it to
+# orange/salmon/red/dark-red so the bottom block is genuinely the darkest thing
+# on the face, and the battery reads white against it.
+#
+# Region-limited on purpose. A plain colour map would be wrong: #FF5555 is also
+# the VITALS pill, the bar at y142 and a fleck at y78, none of which should
+# move. Only the left rail below the elbow's corner is touched.
+RAIL_RAMP = [
+    ((130, 171), (255, 170, 85), (255, 85, 85)),
+    ((173, 201), (255, 85, 85), (255, 0, 0)),
+    ((203, 227), (255, 0, 0), (170, 0, 0)),
+]
+RAIL_X_END = 52          # the content column starts here
+
+
+def ramp_rail(img):
+    """Deepen the lower elbow, in place."""
+    for (y0, y1), src, dst in RAIL_RAMP:
+        band = img[y0:y1 + 1, :RAIL_X_END]
+        band[(band == np.array(src)).all(-1)] = dst
+    return img
+
+
 def to_dark(light):
     """Recolour per DARK_MAP.
 
@@ -147,6 +171,8 @@ def main():
             target = keep_arr[(((keep_arr - c) ** 2).sum(1)).argmin()]
         flatpx[(flatpx == col).all(1)] = target
     snapped = flatpx.reshape(snapped.shape)
+
+    snapped = ramp_rail(snapped.astype(int)).astype(np.uint8)
 
     out = Image.fromarray(snapped, "RGB")
     out.save(DEST, optimize=True)

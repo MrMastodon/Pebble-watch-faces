@@ -204,12 +204,14 @@ static void canvas_update_proc(Layer *layer, GContext *ctx) {
     draw_text(ctx, s_date_text, s_font_date, CONT_X, DATE_Y, CONT_W, DATE_H,
               GTextAlignmentCenter);
   }
-  // These two sit on LCARS blocks that keep their colour in both themes, so
-  // they stay black while everything else follows the ground.
-  graphics_context_set_text_color(ctx, C_TEXT_ON_BLOCK);
+  // Both sit on LCARS blocks that keep their colour in both themes, so neither
+  // follows the ground — but they sit on opposite ends of the rail's range and
+  // need opposite inks.
+  graphics_context_set_text_color(ctx, C_TEXT_ON_DARK);
   draw_text(ctx, s_batt_text, s_font_batt, BATT_X, BATT_Y, BATT_W, BATT_H,
             GTextAlignmentCenter);
   if (s_connected) {
+    graphics_context_set_text_color(ctx, C_TEXT_ON_BLOCK);
     draw_text(ctx, "LINK", s_font_batt, LINK_X, LINK_Y, LINK_W, LINK_H,
               GTextAlignmentCenter);
   }

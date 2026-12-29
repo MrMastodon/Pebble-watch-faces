@@ -30,13 +30,18 @@
 #define C_TEXT_LIGHT     GColorBlack   // ink on the light ground
 #define C_TEXT_DARK      GColorWhite   // ...and on the dark one
 #define C_TEXT_ON_BLOCK  GColorBlack   // same in both themes
+// The bottom rail block is the darkest thing on the face, so its one label is
+// the exception: white reads 7.75:1 there where black manages 2.71:1.
+#define C_TEXT_ON_DARK   GColorWhite
 
 // ---------------------------------------------------------------------------
-// Left rail. Battery sits in the red block (y 174..200 inside its outline),
-// not the bottom one — it reads far better against that colour.
+// Left rail. The battery sits in the bottom block (interior y 204..226). The
+// elbow's vertical run darkens a step at a time down to #AA0000 there, which is
+// too dark for black text — so this one field is drawn in white, and reads
+// better for it than it did on the lighter block above (7.75:1 against 6.68).
 // ---------------------------------------------------------------------------
 #define BATT_X 0
-#define BATT_Y 182
+#define BATT_Y 209
 #define BATT_W 50
 #define BATT_H 15
 

@@ -32,7 +32,7 @@ må måles om hvis illustrasjonen endres.
 | Klokkeslett | x 52–198, y 16–72 (Antonio 58) |
 | AM/PM (kun 12t) | rett etter sifrene, y 59–75 (Antonio 16) |
 | Dato | x 52–198, y 109–141 (Antonio 30) |
-| Batteri | x 0–50, y 182–197 (Antonio 16) |
+| Batteri | x 0–50, y 209–224 (Antonio 16, hvit) |
 | Værikon | x 55, y 160, 17×17 |
 | Værtilstand | x 74–121, y 159–174 |
 | Temperatur | x 74–121, y 200–216 |
@@ -113,8 +113,10 @@ Merk at `FONT_ANTONIO_16` måtte få `A`, `M` og `P` i `characterRegex` for dett
 Waf invaliderer **ikke** fontcachen når regexet endres — bygget blir grønt med
 gammelt tegnsett, og de nye tegnene blir usynlige. `rm -rf build` er påkrevd.
 
-Batteriet ligger i den **røde** blokka (y 174–200), ikke den nederste — det er
-langt lettere å lese mot den fargen. De to venstre verdiene deler x74 og de to
+Batteriet ligger i den **nederste** blokka (innside y 204–226), der skinna er
+mørkest. Det er feltets eneste hvite tekst: `#AA0000` gir 7,75:1 mot hvit og
+bare 2,71:1 mot svart, så det leser bedre der enn det gjorde på den lysere
+blokka over (6,68:1). De to venstre verdiene deler x74 og de to
 høyre deler x147, så kolonnene står i flukt selv om ikonene har ulik bredde.
 
 Venstre kolonne slutter på x122 (høyre begynner på x127). Det gir værtilstand
@@ -147,6 +149,28 @@ noe sted, eller er den alltid en tynn kant?
 Ekte gråtoner (`#555555`, `#AAAAAA`) håndteres for seg og løses mot svart
 eller hvitt etter lyshet. Nærmeste-farge ville sendt dem et kromatisk sted:
 mellomgrå ligger bare 85 fra `#005555` men 255 fra svart målt per kanal.
+
+### Nedre albue mørkner nedover
+
+Den loddrette delen under albuekurven går ett trinn mørkere per blokk:
+
+| Blokk | Farge | Kontrast |
+|---|---|---|
+| y 92–128 | `#FFAA55` | svart 11,13:1 |
+| y 130–171 | `#FF5555` | svart 6,68:1 |
+| y 173–201 | `#FF0000` | svart 5,25:1 |
+| y 203–227 | `#AA0000` | **hvit 7,75:1** |
+
+Illustrasjonen tegner de to øverste like og de to nederste lysere; rampen
+settes på i `prep_background.py`. Den er **områdebegrenset til venstre skinne
+under y92**, ikke en ren fargeombytting slik dark mode-reglene er: `#FF5555`
+brukes også av `VITALS`-pilla, baren på y142 og et element ved y78, og ingen av
+dem skal flytte seg. Verifisert: null piksler endres ved x ≥ 52.
+
+Pebble-64 har nesten ingen varme mellomtoner — under `#FF0000` faller alt til
+4,14:1 og 2,71:1 mot svart. Derfor snur batteriet til hvit tekst i stedet for å
+lete etter en mørk farge som fungerer med svart. Paletten går fra 13 til 14
+farger, godt under 16-grensen for `4BitPalette`.
 
 ## Palett
 
