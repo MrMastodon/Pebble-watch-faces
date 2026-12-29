@@ -219,6 +219,16 @@ tenner er heller ikke noe tegn — systemet gjør det uansett.
 Å banke på skjermen registreres like fullt, bare gjennom akselerometeret. Gesten
 er den samme; det er sensoren som leser den som er byttet.
 
+**Bekreftet på klokka:** et ekte alarmklokkeslett vises. Det var det siste som
+ikke kunne prøves noe annet sted — emulatoren kan ikke sette en alarm.
+
+Verdt å vite om gesten: på `Firm` krever et bank mot kassen hardt trykk, men to
+raske håndleddsvipp utløser den lett. Akselerometerets tap-detektor reagerer på
+begge. To vipp innenfor 500 ms er en bevisst bevegelse, så vanlig bruk skal ikke
+treffe den — men viser det seg at kikket dukker opp av seg selv, er filtrering
+på z-aksen neste steg: et bank på urskiven treffer vinkelrett, mens vipp og
+armbevegelser i hovedsak er x og y.
+
 ### Følsomhet
 
 Firmware-detektoren har fast terskel, og SDK-en eksponerer ingen måte å endre
