@@ -20,7 +20,16 @@
 // The two row-2 icons are not on a shared baseline, so each value gets its own
 // box rather than sharing a grid row.
 
-#define C_TEXT GColorBlack
+// Two text colours, not one. Most fields sit on the ground, which inverts with
+// the theme. LINK and the battery percentage sit *on* LCARS blocks (#AAAAFF and
+// #FF5555) that keep their colour in both themes — measured, white on those is
+// 2.12:1 and 3.14:1, against 9.90:1 and 6.68:1 for black. So they stay black
+// whatever the theme does, and only the ground-level fields flip.
+#define C_GROUND_LIGHT   GColorWhite
+#define C_GROUND_DARK    GColorBlack
+#define C_TEXT_LIGHT     GColorBlack   // ink on the light ground
+#define C_TEXT_DARK      GColorWhite   // ...and on the dark one
+#define C_TEXT_ON_BLOCK  GColorBlack   // same in both themes
 
 // ---------------------------------------------------------------------------
 // Left rail. Battery sits in the red block (y 174..200 inside its outline),

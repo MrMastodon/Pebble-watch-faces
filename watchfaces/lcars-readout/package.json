@@ -30,7 +30,8 @@
       "DATE_FORMAT",
       "TEMP_UNIT",
       "VIBE_BT",
-      "VIBE_HOURLY"
+      "VIBE_HOURLY",
+      "DARK_MODE"
     ],
     "resources": {
       "media": [
@@ -38,6 +39,12 @@
           "type": "bitmap",
           "name": "BACKGROUND",
           "file": "images/background.png",
+          "memoryFormat": "4BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "BACKGROUND_DARK",
+          "file": "images/background_dark.png",
           "memoryFormat": "4BitPalette"
         },
         {
@@ -56,7 +63,7 @@
           "type": "font",
           "name": "FONT_ANTONIO_22",
           "file": "fonts/Antonio-Bold.ttf",
-          "characterRegex": "[0-9A-Z%\u00b0.:?-]"
+          "characterRegex": "[0-9A-Z%°.:?-]"
         },
         {
           "type": "font",
@@ -71,8 +78,18 @@
         },
         {
           "type": "bitmap",
+          "name": "ICON_CLEAR_W",
+          "file": "images/icon_clear_w.png"
+        },
+        {
+          "type": "bitmap",
           "name": "ICON_CLEAR_N",
           "file": "images/icon_clear_n.png"
+        },
+        {
+          "type": "bitmap",
+          "name": "ICON_CLEAR_N_W",
+          "file": "images/icon_clear_n_w.png"
         },
         {
           "type": "bitmap",
@@ -81,8 +98,18 @@
         },
         {
           "type": "bitmap",
+          "name": "ICON_PARTLY_W",
+          "file": "images/icon_partly_w.png"
+        },
+        {
+          "type": "bitmap",
           "name": "ICON_PARTLY_N",
           "file": "images/icon_partly_n.png"
+        },
+        {
+          "type": "bitmap",
+          "name": "ICON_PARTLY_N_W",
+          "file": "images/icon_partly_n_w.png"
         },
         {
           "type": "bitmap",
@@ -91,8 +118,18 @@
         },
         {
           "type": "bitmap",
+          "name": "ICON_CLOUD_W",
+          "file": "images/icon_cloud_w.png"
+        },
+        {
+          "type": "bitmap",
           "name": "ICON_FOG",
           "file": "images/icon_fog.png"
+        },
+        {
+          "type": "bitmap",
+          "name": "ICON_FOG_W",
+          "file": "images/icon_fog_w.png"
         },
         {
           "type": "bitmap",
@@ -101,13 +138,28 @@
         },
         {
           "type": "bitmap",
+          "name": "ICON_RAIN_W",
+          "file": "images/icon_rain_w.png"
+        },
+        {
+          "type": "bitmap",
           "name": "ICON_SNOW",
           "file": "images/icon_snow.png"
         },
         {
           "type": "bitmap",
+          "name": "ICON_SNOW_W",
+          "file": "images/icon_snow_w.png"
+        },
+        {
+          "type": "bitmap",
           "name": "ICON_STORM",
           "file": "images/icon_storm.png"
+        },
+        {
+          "type": "bitmap",
+          "name": "ICON_STORM_W",
+          "file": "images/icon_storm_w.png"
         }
       ]
     },

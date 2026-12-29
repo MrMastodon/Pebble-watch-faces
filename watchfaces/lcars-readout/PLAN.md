@@ -1,9 +1,12 @@
 # LCARS Readout — design og status
 
-![](screenshot.png)
+| Lys (standard) | Mørk |
+|---|---|
+| ![](screenshot.png) | ![](screenshot_dark.png) |
 
-Tatt rett fra emulatoren, med ekte vær hentet fra Open-Meteo. Puls og skritt
-står som `--`/`0` fordi emulatoren ikke har helsedata; alt annet er live.
+Tatt rett fra emulatoren. Puls og skritt står som `--`/`0` fordi emulatoren ikke
+har helsedata, og værtilstanden er injisert fordi Open-Meteo ratebegrenset
+containeren; resten er live.
 
 ## Konsept
 
@@ -41,6 +44,44 @@ Klokkeslett og dato er sentrert ved å måle faktisk avstand fra sifrene til
 nærmeste grafikk over og under, ikke mot hullet i illustrasjonen: klokka står
 5 px fra begge, datoen 6 over og 5 under (mellomrommet er 11 px, så det lar
 seg ikke dele likt).
+
+## Lys og mørk modus
+
+Facet har to temaer, valgbart i innstillingspanelet, med **lys som standard**.
+Skjermen på Time 2 er reflektiv — svart bunn kaster tilbake mindre av lyset den
+er avhengig av, så lys modus er den mest lesbare i sollys, og mørk modus sparer
+ingen strøm slik den ville gjort på OLED. Derfor er den et valg, ikke et bytte.
+
+**Det er ikke en global invertering.** Målt bunnfarge under hvert tekstfelt:
+
+| Felt | Bunn | I mørk modus |
+|---|---|---|
+| `LINK` | `#AAAAFF` | **forblir svart** — hvit på denne blokka er 2,12:1 |
+| Batteri `%` | `#FF5555` | **forblir svart** — hvit er 3,14:1 |
+| alle øvrige | `#FFFFFF` | blir hvit |
+
+De to venstre feltene ligger *oppå* fargeblokker som ikke snur. Derfor har
+`lcars_theme.h` to tekstfarger, ikke én.
+
+Den mørke bakgrunnen utledes maskinelt av `prep_background.py` fra den **ferdige
+lyse bitmapen**, ikke fra kilden på nytt: fryns-foldingen er da alt gjort, så
+fargetallet kan ikke sprekke 16-grensen for `4BitPalette`. Bunn og blekk bytter
+plass; LCARS-fargene står, bortsett fra de to mørkeste som går i ett med svart:
+
+| Fra | Til | Kontrast mot svart |
+|---|---|---|
+| `#5555AA` | `#AAAAFF` | 3,27:1 → 9,90:1 |
+| `#000055` | `#5555AA` | ~1,3:1 → 3,27:1 |
+
+Værikonene er de eneste som måtte dubleres: alle ni er ren svart på
+gjennomsiktig og ville vært usynlige. `make_icons.py` skriver nå både `icon_*.png`
+og `icon_*_w.png` fra samme render og samme alfa-terskel, så maskene er
+identiske piksel for piksel og ikonene ikke kan drive fra hverandre. Termometer,
+hjerte og fotspor er malt inn i bakgrunnen og snur gratis med den.
+
+Bare det aktive temaets bitmaps holdes i minnet, så heapen er uendret — én
+bakgrunn og ett ikonsett om gangen. `apply_theme()` frigjør før den allokerer,
+så toppbruken aldri holder to bakgrunner.
 
 ## 12- og 24-timers visning
 
@@ -142,7 +183,7 @@ veier lite.
 | `FONT_ANTONIO_58` | klokkeslett | `[0-9:]` |
 | `FONT_ANTONIO_30` | dato | `[0-9.-]` |
 | `FONT_ANTONIO_22` | avlesningsverdier | `[0-9A-Z%°.:?-]` |
-| `FONT_ANTONIO_16` | batteriprosent, LINK | `[0-9%LINK]` |
+| `FONT_ANTONIO_16` | batteriprosent, LINK, AM/PM | `[0-9%AIKLMNP]` |
 
 ## Ikoner
 
@@ -195,7 +236,7 @@ tilleggsendring.
 ## Innstillinger
 
 Panelet er bygget med **Clay** (`pebble-clay`, `src/pkjs/config.js`), som
-krever `enableMultiJS` — den var allerede på. Fire innstillinger:
+krever `enableMultiJS` — den var allerede på. Fem innstillinger:
 
 | Innstilling | Valg | Virker |
 |---|---|---|
@@ -203,11 +244,12 @@ krever `enableMultiJS` — den var allerede på. Fire innstillinger:
 | Temperatur | Celsius / Fahrenheit | telefonen ber Open-Meteo om enheten |
 | Vibrering ved brudd | av / kort / lang | `buzz()` på klokka |
 | Timesignal | av / på | sjekk på `tm_min == 0` i tick-handleren |
+| Dark mode | av / på | bytter bakgrunn, ikonsett og tekstfarger |
 
 12/24-timers visning står med vilje **ikke** her — den leses av klokkas egen
 innstilling, se avsnittet over.
 
-Alle fire persisteres på klokka (`PKEY_DATE_FORMAT` og utover), så de
+Alle fem persisteres på klokka (`PKEY_DATE_FORMAT` og utover), så de
 overlever en omstart uten å vente på telefonen. Clay sender select-verdier som
 strenger og toggles som byte, så mottakssiden godtar begge former i stedet for
 å anta én.

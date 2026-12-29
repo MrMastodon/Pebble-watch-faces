@@ -8,6 +8,25 @@ module.exports = [
   {
     type: 'section',
     items: [
+      { type: 'heading', defaultValue: 'Appearance' },
+      {
+        type: 'toggle',
+        messageKey: 'DARK_MODE',
+        label: 'Dark mode',
+        defaultValue: false
+      },
+      {
+        type: 'text',
+        // Worth saying: the screen is reflective, so a black ground reflects
+        // less of the light it depends on. Dark mode is the dimmer choice
+        // outdoors, and on this display it saves no battery either.
+        defaultValue: 'The light theme stays easier to read in sunlight.'
+      }
+    ]
+  },
+  {
+    type: 'section',
+    items: [
       { type: 'heading', defaultValue: 'Clock' },
       {
         type: 'select',

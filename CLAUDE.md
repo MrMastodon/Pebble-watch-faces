@@ -30,13 +30,21 @@ prosjekt. Hold konvensjonen nedenfor når du legger til nye watchfaces.
 - `pebble sdk install latest` kan rapportere feil-exit-kode selv om
   installasjonen faktisk lyktes ("already installed"-tilfellet) — sjekk
   faktisk SDK-status før du konkluderer med feil.
+- `latest` er **ikke** 4.17 lenger (var 4.44 i desember 2026). Prosjektene her
+  bygges mot 4.17 — installer den eksplisitt med `pebble sdk install 4.17`.
 - Ufullstendige SDK-installasjoner (manglende toolchain-mappe) krever
   avinstallering + reinstallering.
 - `pebble sdk activate <versjon>` skjer ikke alltid automatisk etter
   installasjon — kjør eksplisitt.
 - Telefonsimulatoren (`pypkjs`) binder til IPv6 som standard, og
   `pebble install --emulator <platform>` feiler med "connection refused" på
-  verter/kjerner uten IPv6. Må evt. patches til å binde `0.0.0.0`.
+  verter/kjerner uten IPv6. To steder må patches: `pypkjs/runner/websocket.py`
+  (`WSGIServer(("", port))` → `("0.0.0.0", port)`) og
+  `pebble_tool/util/phonesim.py` (`ws://localhost:` → `ws://127.0.0.1:`).
+- Foreldede `qemu-pebble`-prosesser slåss om samme flash-fil og gir
+  `TimeoutError` på alt. Drep alle før du starter en ny emulator.
+- `pebble send-app-message` med **flere** `--int`-nøkler i samme kall kan stille
+  droppes. Send én nøkkel per kall.
 - Emulatoren krever et aktivt X-display — headless miljøer kan bygge
   (`pebble build`), men ikke starte emulatorvinduet.
 

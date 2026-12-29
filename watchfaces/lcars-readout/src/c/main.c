@@ -43,6 +43,7 @@ static int  s_date_format = DATE_DMY;
 static bool s_temp_fahrenheit = false;
 static int  s_vibe_bt = VIBE_SHORT;
 static bool s_vibe_hourly = false;
+static bool s_dark = false;
 
 // Persisted so the last weather reading survives a watchface reload rather
 // than blanking out until the phone answers again.
@@ -53,6 +54,23 @@ static bool s_vibe_hourly = false;
 #define PKEY_TEMP_UNIT   5
 #define PKEY_VIBE_BT     6
 #define PKEY_VIBE_HOURLY 7
+#define PKEY_DARK_MODE   8
+
+// Defined down with the rest of the resource lifecycle, but called from
+// inbox_received() well above it.
+static void apply_theme(void);
+
+static GBitmap *load_icon(uint32_t light_id, uint32_t dark_id) {
+  return gbitmap_create_with_resource(s_dark ? dark_id : light_id);
+}
+
+static GColor ground_colour(void) {
+  return s_dark ? C_GROUND_DARK : C_GROUND_LIGHT;
+}
+
+static GColor text_on_ground(void) {
+  return s_dark ? C_TEXT_DARK : C_TEXT_LIGHT;
+}
 
 // A custom font that fails to load would otherwise be passed to
 // graphics_draw_text as NULL. Falling back to a system font keeps the face
@@ -122,22 +140,25 @@ static void canvas_update_proc(Layer *layer, GContext *ctx) {
     graphics_context_set_compositing_mode(ctx, GCompOpAssign);
     graphics_draw_bitmap_in_rect(ctx, s_background, GRect(0, 0, SCREEN_W, SCREEN_H));
   } else {
-    graphics_context_set_fill_color(ctx, GColorWhite);
+    graphics_context_set_fill_color(ctx, ground_colour());
     graphics_fill_rect(ctx, GRect(0, 0, SCREEN_W, SCREEN_H), 0, GCornerNone);
   }
 
-  graphics_context_set_text_color(ctx, C_TEXT);
+  graphics_context_set_text_color(ctx, text_on_ground());
 
   draw_clock(ctx);
   draw_text(ctx, s_date_text, s_font_date, CONT_X, DATE_Y, CONT_W, DATE_H,
             GTextAlignmentCenter);
+  // These two sit on LCARS blocks that keep their colour in both themes, so
+  // they stay black while everything else follows the ground.
+  graphics_context_set_text_color(ctx, C_TEXT_ON_BLOCK);
   draw_text(ctx, s_batt_text, s_font_batt, BATT_X, BATT_Y, BATT_W, BATT_H,
             GTextAlignmentCenter);
-
   if (s_connected) {
     draw_text(ctx, "LINK", s_font_batt, LINK_X, LINK_Y, LINK_W, LINK_H,
               GTextAlignmentCenter);
   }
+  graphics_context_set_text_color(ctx, text_on_ground());
 
   if (s_icon_cond) {
     graphics_context_set_compositing_mode(ctx, GCompOpSet);
@@ -331,6 +352,18 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     s_vibe_hourly = t->value->int32 != 0;
     persist_write_bool(PKEY_VIBE_HOURLY, s_vibe_hourly);
   }
+  if ((t = dict_find(iter, MESSAGE_KEY_DARK_MODE))) {
+    bool dark = (t->type == TUPLE_CSTRING) ? (atoi(t->value->cstring) != 0)
+                                           : (t->value->int32 != 0);
+    // Only on a real change. Clay resends every setting each time the panel is
+    // saved, so without this the whole bitmap set would be freed and reloaded
+    // on every save, for nothing.
+    if (dark != s_dark) {
+      s_dark = dark;
+      persist_write_bool(PKEY_DARK_MODE, s_dark);
+      apply_theme();
+    }
+  }
 
   // Read the day flag first so apply_condition() picks the right variant.
   if (day) {
@@ -361,27 +394,56 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
 
 // ---------------------------------------------------------------------------
 
-static void window_load(Window *window) {
-  s_background = gbitmap_create_with_resource(RESOURCE_ID_BACKGROUND);
+// Only the active theme's bitmaps are held, so the heap cost is the same as it
+// was with one theme: a single background plus one icon set.
+static void load_theme_bitmaps(void) {
+  s_background = gbitmap_create_with_resource(
+      s_dark ? RESOURCE_ID_BACKGROUND_DARK : RESOURCE_ID_BACKGROUND);
 
+  s_icon_clear    = load_icon(RESOURCE_ID_ICON_CLEAR,    RESOURCE_ID_ICON_CLEAR_W);
+  s_icon_clear_n  = load_icon(RESOURCE_ID_ICON_CLEAR_N,  RESOURCE_ID_ICON_CLEAR_N_W);
+  s_icon_partly   = load_icon(RESOURCE_ID_ICON_PARTLY,   RESOURCE_ID_ICON_PARTLY_W);
+  s_icon_partly_n = load_icon(RESOURCE_ID_ICON_PARTLY_N, RESOURCE_ID_ICON_PARTLY_N_W);
+  s_icon_cloud    = load_icon(RESOURCE_ID_ICON_CLOUD,    RESOURCE_ID_ICON_CLOUD_W);
+  s_icon_fog      = load_icon(RESOURCE_ID_ICON_FOG,      RESOURCE_ID_ICON_FOG_W);
+  s_icon_rain     = load_icon(RESOURCE_ID_ICON_RAIN,     RESOURCE_ID_ICON_RAIN_W);
+  s_icon_snow     = load_icon(RESOURCE_ID_ICON_SNOW,     RESOURCE_ID_ICON_SNOW_W);
+  s_icon_storm    = load_icon(RESOURCE_ID_ICON_STORM,    RESOURCE_ID_ICON_STORM_W);
+
+  // s_icon_cond points into the set that was just replaced, so it has to be
+  // resolved again — the same reason the original window_load called this.
+  apply_condition(s_cond_code);
+}
+
+// Every pointer is cleared, not just freed: a failed reload would otherwise
+// leave canvas_update_proc drawing freed memory, and its NULL guards are what
+// turn that into a blank field instead of a crash.
+static void destroy_theme_bitmaps(void) {
+  GBitmap **all[] = { &s_background, &s_icon_clear, &s_icon_clear_n,
+                      &s_icon_partly, &s_icon_partly_n, &s_icon_cloud,
+                      &s_icon_fog, &s_icon_rain, &s_icon_snow, &s_icon_storm };
+  for (unsigned i = 0; i < ARRAY_LENGTH(all); i++) {
+    gbitmap_destroy(*all[i]);
+    *all[i] = NULL;
+  }
+  s_icon_cond = NULL;
+}
+
+// Swapping themes frees before it allocates, so the peak never holds two
+// backgrounds — the background is the largest single allocation on the heap.
+static void apply_theme(void) {
+  destroy_theme_bitmaps();
+  load_theme_bitmaps();
+  if (s_canvas) layer_mark_dirty(s_canvas);
+}
+
+static void window_load(Window *window) {
   s_font_time  = load_font(RESOURCE_ID_FONT_ANTONIO_58, FONT_KEY_BITHAM_42_BOLD);
   s_font_date  = load_font(RESOURCE_ID_FONT_ANTONIO_30, FONT_KEY_GOTHIC_28_BOLD);
   s_font_value = load_font(RESOURCE_ID_FONT_ANTONIO_22, FONT_KEY_GOTHIC_18_BOLD);
   s_font_batt  = load_font(RESOURCE_ID_FONT_ANTONIO_16, FONT_KEY_GOTHIC_14_BOLD);
 
-  s_icon_clear    = gbitmap_create_with_resource(RESOURCE_ID_ICON_CLEAR);
-  s_icon_clear_n  = gbitmap_create_with_resource(RESOURCE_ID_ICON_CLEAR_N);
-  s_icon_partly   = gbitmap_create_with_resource(RESOURCE_ID_ICON_PARTLY);
-  s_icon_partly_n = gbitmap_create_with_resource(RESOURCE_ID_ICON_PARTLY_N);
-  s_icon_cloud    = gbitmap_create_with_resource(RESOURCE_ID_ICON_CLOUD);
-  s_icon_fog      = gbitmap_create_with_resource(RESOURCE_ID_ICON_FOG);
-  s_icon_rain     = gbitmap_create_with_resource(RESOURCE_ID_ICON_RAIN);
-  s_icon_snow     = gbitmap_create_with_resource(RESOURCE_ID_ICON_SNOW);
-  s_icon_storm    = gbitmap_create_with_resource(RESOURCE_ID_ICON_STORM);
-
-  // init() may have restored a persisted condition before these existed, so
-  // re-resolve the icon pointer now that the bitmaps are loaded.
-  apply_condition(s_cond_code);
+  load_theme_bitmaps();
 
   s_canvas = layer_create(layer_get_bounds(window_get_root_layer(window)));
   layer_set_update_proc(s_canvas, canvas_update_proc);
@@ -392,16 +454,7 @@ static void window_unload(Window *window) {
   layer_destroy(s_canvas);
   s_canvas = NULL;
 
-  gbitmap_destroy(s_background);
-  gbitmap_destroy(s_icon_clear);
-  gbitmap_destroy(s_icon_clear_n);
-  gbitmap_destroy(s_icon_partly);
-  gbitmap_destroy(s_icon_partly_n);
-  gbitmap_destroy(s_icon_cloud);
-  gbitmap_destroy(s_icon_fog);
-  gbitmap_destroy(s_icon_rain);
-  gbitmap_destroy(s_icon_snow);
-  gbitmap_destroy(s_icon_storm);
+  destroy_theme_bitmaps();
 
   fonts_unload_custom_font(s_font_time);
   fonts_unload_custom_font(s_font_date);
@@ -419,6 +472,9 @@ static void init(void) {
   if (persist_exists(PKEY_TEMP_UNIT))   s_temp_fahrenheit = persist_read_bool(PKEY_TEMP_UNIT);
   if (persist_exists(PKEY_VIBE_BT))     s_vibe_bt = persist_read_int(PKEY_VIBE_BT);
   if (persist_exists(PKEY_VIBE_HOURLY)) s_vibe_hourly = persist_read_bool(PKEY_VIBE_HOURLY);
+  // Restored before the window is pushed, so window_load picks the right set
+  // straight away rather than loading the light theme and swapping it out.
+  if (persist_exists(PKEY_DARK_MODE))   s_dark = persist_read_bool(PKEY_DARK_MODE);
 
   if (persist_exists(PKEY_DAY)) {
     s_is_day = persist_read_bool(PKEY_DAY);
@@ -431,7 +487,7 @@ static void init(void) {
   }
 
   s_window = window_create();
-  window_set_background_color(s_window, GColorWhite);
+  window_set_background_color(s_window, ground_colour());
   window_set_window_handlers(s_window, (WindowHandlers) {
     .load = window_load,
     .unload = window_unload,

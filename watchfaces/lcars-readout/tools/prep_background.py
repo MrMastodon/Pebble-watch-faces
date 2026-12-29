@@ -24,8 +24,40 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMAGES = os.path.join(HERE, "..", "resources", "images")
 DEST = os.path.join(IMAGES, "background.png")
+DEST_DARK = os.path.join(IMAGES, "background_dark.png")
 
 LEVELS = np.array([0, 85, 170, 255])
+
+# Dark mode is a recolour of the finished light bitmap, not a second trip
+# through the pipeline. By that point the fringe folding has already happened,
+# so the dark variant is guaranteed to carry the same colour count and stays
+# inside the 16-entry 4BitPalette budget without a second analysis.
+#
+# The ground and the ink swap. The LCARS shapes keep their colours, because
+# light-on-black is what LCARS looked like in the first place — except the two
+# darkest, which go murky against black:
+#   #5555AA (pills, end caps)  3.27:1 -> 9.90:1
+#   #000055 (accent)          ~1.30:1 -> 3.27:1
+# Both targets are already in the palette, so the count does not move.
+DARK_MAP = {
+    (255, 255, 255): (0, 0, 0),
+    (0, 0, 0): (255, 255, 255),
+    (85, 85, 170): (170, 170, 255),
+    (0, 0, 85): (85, 85, 170),
+}
+
+
+def to_dark(light):
+    """Recolour per DARK_MAP.
+
+    Builds the result from the source array rather than rewriting in place:
+    white->black and black->white would otherwise overwrite each other, and the
+    second rule would undo the first.
+    """
+    out = light.copy()
+    for src, dst in DARK_MAP.items():
+        out[(light == np.array(src)).all(-1)] = dst
+    return out
 
 
 def find_source():
@@ -119,15 +151,23 @@ def main():
     out = Image.fromarray(snapped, "RGB")
     out.save(DEST, optimize=True)
 
+    dark = to_dark(snapped.astype(int)).astype(np.uint8)
+    Image.fromarray(dark, "RGB").save(DEST_DARK, optimize=True)
+
     before = len(set(map(tuple, a.reshape(-1, 3))))
     after = len(set(map(tuple, snapped.reshape(-1, 3))))
     moved = int((snapped != a).any(-1).sum())
+    dark_colours = len(set(map(tuple, dark.reshape(-1, 3))))
     print(f"wrote {os.path.relpath(DEST)}  ({os.path.getsize(DEST)} B)")
+    print(f"wrote {os.path.relpath(DEST_DARK)}  "
+          f"({os.path.getsize(DEST_DARK)} B, {dark_colours} colours)")
     print(f"  colours {before} -> {after}  "
           f"({len(drop)} rare colours folded into nearest)")
     print(f"  pixels shifted: {moved} ({100 * moved / (200 * 228):.1f}%)")
-    if after > 16:
-        print(f"  WARNING: {after} colours needs 8Bit; only <=16 fits 4BitPalette")
+    for label, n in (("light", after), ("dark", dark_colours)):
+        if n > 16:
+            print(f"  WARNING: {label} has {n} colours; "
+                  f"only <=16 fits 4BitPalette")
 
 
 if __name__ == "__main__":

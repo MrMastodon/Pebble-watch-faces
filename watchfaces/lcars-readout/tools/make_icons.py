@@ -22,7 +22,12 @@ from PIL import Image
 
 SIZE = 17        # final icon size, matches ICON_SZ in src/c/lcars_theme.h
 RENDER = 512     # rasterise this big before downsampling
-BLACK = (0, 0, 0, 255)
+
+# Each glyph ships in both inks: the dark theme paints on black, where the
+# black set would be invisible. Both come off the same render and the same
+# alpha threshold, so the two masks are identical pixel for pixel and the
+# icon cannot drift between themes.
+INKS = {"": (0, 0, 0, 255), "_w": (255, 255, 255, 255)}
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMAGES = os.path.join(HERE, "..", "resources", "images")
@@ -88,9 +93,9 @@ def fit(im):
     return out
 
 
-def threshold(im):
+def threshold(im, ink):
     out = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    out.putdata([BLACK if a >= 128 else (0, 0, 0, 0)
+    out.putdata([ink if a >= 128 else (0, 0, 0, 0)
                  for a in im.getchannel("A").getdata()])
     return out
 
@@ -105,8 +110,11 @@ def main():
         download()
 
     for name, glyph in ICONS.items():
-        threshold(fit(render(glyph))).save(os.path.join(IMAGES, name + ".png"))
-        print("wrote", name + ".png", "<-", glyph)
+        shape = fit(render(glyph))
+        for suffix, ink in INKS.items():
+            out = name + suffix + ".png"
+            threshold(shape, ink).save(os.path.join(IMAGES, out))
+            print("wrote", out, "<-", glyph)
 
 
 if __name__ == "__main__":
