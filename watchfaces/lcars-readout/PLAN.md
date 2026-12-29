@@ -199,65 +199,36 @@ Telefonen sender `is_day` fra Open-Meteo, som styrer valget.
 Kilde-SVG-ene ligger i `resources/images/src/`, og PNG-ene bygges av
 `tools/make_icons.py`.
 
-## Neste alarm (dobbelttrykk)
+## Neste alarm (dobbelt håndleddsvipp)
 
-Dobbelttrykk på klokka bytter datofeltet med neste alarm i fem sekunder, og
-`STARDATE`-etiketten med `NEXT ALM`. Av/på i innstillingspanelet, default på —
-et dobbelttrykk gjorde ingenting før, så den endrer ingenting før man trykker.
+To raske vipp med håndleddet bytter datofeltet med neste alarm i fem sekunder,
+og `STARDATE`-etiketten med `NEXT ALM`. Av/på i innstillingspanelet, default på
+— gesten gjorde ingenting før, så den endrer ingenting før man vipper.
 
 Krever **SDK 4.44** for `alarm_service_peek_next()`, som ikke finnes i 4.17.
 
-**Utløseren er akselerometeret, ikke touchskjermen.** Touch ble prøvd først og
-virker ikke: Pebbles Touch-guide sier at «touch input is currently not supported
-in watchfaces … touch is intentionally restricted to watchapps». Bekreftet på
+**Hvorfor vipp og ikke trykk på skjermen.** Touch ble prøvd først og virker
+ikke: Pebbles Touch-guide sier at «touch input is currently not supported in
+watchfaces … touch is intentionally restricted to watchapps». Bekreftet på
 klokka med et diagnosebygg — abonnementet gikk gjennom,
 `touch_service_is_enabled()` svarte `true`, og det kom **null** hendelser.
-SDK-headeren villeder her: den dokumenterer `non_navigational` som «unarmed
-contact on the idle watchface», altså som om urskiver får trykk. At baklyset
-tenner er heller ikke noe tegn — systemet gjør det uansett.
+SDK-headeren villeder: den dokumenterer `non_navigational` som «unarmed contact
+on the idle watchface», altså som om urskiver får trykk. At baklyset tenner er
+heller ikke noe tegn — systemet gjør det uansett. Panelet forteller brukeren at
+gesten flyttes til skjermen den dagen touch blir tilgjengelig.
 
-Å banke på skjermen registreres like fullt, bare gjennom akselerometeret. Gesten
-er den samme; det er sensoren som leser den som er byttet.
+Akselerometerets tap-detektor skiller ikke et vipp fra et bank på kassen. Et
+bank må være hardt før firmwarens faste terskel merker det, og SDK-en
+eksponerer ingen måte å senke den på — `accel_tap_service_subscribe()` tar bare
+en handler. Et vipp er langt lettere å få til, og er derfor gesten.
 
-**Bekreftet på klokka:** et ekte alarmklokkeslett vises. Det var det siste som
-ikke kunne prøves noe annet sted — emulatoren kan ikke sette en alarm.
+En mellomversjon leste rådata ved 100 Hz for å fange svakere bank, med
+følsomhet i tre trinn. Den er fjernet igjen: vippet løser det samme uten å ta
+facet fra én vekking i minuttet til fire i sekundet.
 
-Verdt å vite om gesten: på `Firm` krever et bank mot kassen hardt trykk, men to
-raske håndleddsvipp utløser den lett. Akselerometerets tap-detektor reagerer på
-begge. To vipp innenfor 500 ms er en bevisst bevegelse, så vanlig bruk skal ikke
-treffe den — men viser det seg at kikket dukker opp av seg selv, er filtrering
-på z-aksen neste steg: et bank på urskiven treffer vinkelrett, mens vipp og
-armbevegelser i hovedsak er x og y.
-
-### Følsomhet
-
-Firmware-detektoren har fast terskel, og SDK-en eksponerer ingen måte å endre
-den på — `accel_tap_service_subscribe()` tar bare en handler. Den krever et
-bestemt bank. Derfor er innstillingen firetrinns:
-
-| Nivå | Hvordan | Kostnad |
-|---|---|---|
-| Off | — | — |
-| **Firm** (standard) | firmwarens egen detektor | ingen |
-| Medium | rådata, 1500 mG over hvile | vekker facet 4×/sek |
-| Light | rådata, 900 mG over hvile | vekker facet 4×/sek |
-
-De to myke leser akselerometeret selv ved 100 Hz. Det tar facet fra én vekking
-i minuttet til fire i sekundet, så kostnaden er noe man velger, ikke noe alle
-betaler. Terskelen måles på avviket fra hvilegravitasjon, ikke på absoluttverdi,
-så gesten virker uansett hvilken vinkel håndleddet står i.
-
-Prøvene dateres **bakover fra batchens ankomst**, ikke fra
-`AccelData.timestamp`. En batch på 25 ved 100 Hz spenner 240 ms — halve
-dobbelttrykk-vinduet — og emulatoren fyller ikke feltet med noe brukbart for
-injiserte data. Utregning fra ankomst er deterministisk og avhenger ikke av at
-SDK-en fyller et felt.
-
-Pebble har ingen dobbelttrykk-gjenkjenner, så paringen ligger i
-`src/c/alarm_peek.h` som en ren funksjon med **500 ms** vindu — romsligere enn
-de 300 en touchskjerm ville fått, fordi to bank på en klokke lander lenger fra
-hverandre enn to fingertrykk, og akselerometeret legger på egen deteksjonstid.
-Den nullstiller seg ved treff, så et raskt trippelbank gir ett par og ikke to.
+Pebble har ingen dobbelt-gjenkjenner, så paringen ligger i
+`src/c/alarm_peek.h` som en ren funksjon med **500 ms** vindu. Den nullstiller
+seg ved treff, så tre raske vipp gir ett par og ikke to.
 
 Etiketten er malt inn i illustrasjonen, så kikket maler over den: nøyaktig
 `x63..126, y92..103`. Det er null klaring — den oransje blokka slutter på x62
@@ -269,36 +240,22 @@ praktisk talt samme bredde som `STARDATE` (50 px), så etiketten har samme
 visuelle vekt som den den erstatter.
 
 Alarmtiden formateres gjennom `clock_format_12h()`, samme vei som klokka, så
-kikket følger 12/24-timersvalget i stedet for å finne på sitt eget. Uten alarm
-satt vises `--:--`.
+kikket følger 12/24-timersvalget. Uten alarm satt vises `--:--`.
 
-Touch-abonnementet holdes bare mens funksjonen er på, og
-`touch_service_is_enabled()` sjekkes først, så vi aldri abonnerer på en klokke
-uten touchskjerm. Sensoren skanner uansett kontinuerlig for å slå på baklyset,
-så abonnementet legger ikke til en sensor som ellers ville vært av.
-
-Hele veien er verifisert i emulatoren. Med `emu-tap` for firmware-veien og
-`emu-accel custom` for den myke: to bank på 2200 mG — under firmware-terskelen —
-utløste kikket på Light. To tap utløste kikket,
+Hele veien er verifisert i emulatoren med `emu-tap`: to tap utløste kikket,
 `NEXT ALM` og `--:--` ble tegnet, og etter fem sekunder var datoen tilbake med
-null pikslers avvik. Tidsvinduet måtte settes midlertidig vidt under den testen,
+null pikslers avvik. Vinduet måtte settes midlertidig vidt under den testen,
 siden to `emu-tap`-kall ikke rekker 500 ms — selve paringen dekkes i stedet av
 `tools/test_alarm_peek.c` på verten.
 
-**Det emulatoren ikke kan:** sette en alarm, så bare `--:--`-grenen er sett her.
-Den daterer heller ikke injiserte prøver troverdig, så paringen måtte prøves med
-to separate `emu-accel`-kall og et midlertidig vidt vindu; selve
-tidsberegningen dekkes av verttesten.
+**Bekreftet på klokka:** et ekte alarmklokkeslett vises. Emulatoren kan ikke
+sette en alarm, så bare `--:--`-grenen er sett her.
 
 **Fallgruve ved testing:** `emu-accel custom` lar akselerometeret bli stående på
 filas siste prøve. Ender fila i en spike, spiker den for alltid, kikket blir
 hengende, og en før/etter-sammenligning viser null endring — som ser ut som at
 ingenting ble utløst. Nullstill med `emu-accel gravity-z` mellom forsøk, og
 sjekk at «før»-bildet faktisk viser datoen.
-
-Touch brukes ikke fordi Pebble ennå ikke leverer touch-hendelser til urskiver.
-Blir det tilgjengelig, flyttes gesten til et dobbelttrykk på skjermen —
-innstillingspanelet sier det samme til brukeren.
 
 ## Tillatelser
 
@@ -407,7 +364,7 @@ krever `enableMultiJS` — den var allerede på. Seks innstillinger:
 | Vibrering ved brudd | av / kort / lang | `buzz()` på klokka |
 | Timesignal | av / på | sjekk på `tm_min == 0` i tick-handleren |
 | Dark mode | av / på | bytter bakgrunn, ikonsett og tekstfarger |
-| Dobbelttrykk for alarm | av / på | abonnerer på touch, viser alarm i 5 s |
+| Dobbelt håndleddsvipp | av / på | viser neste alarm i 5 s |
 
 12/24-timers visning står med vilje **ikke** her — den leses av klokkas egen
 innstilling, se avsnittet over.
