@@ -201,17 +201,29 @@ Kilde-SVG-ene ligger i `resources/images/src/`, og PNG-ene bygges av
 
 ## Neste alarm (dobbelttrykk)
 
-Dobbelttrykk på skjermen bytter datofeltet med neste alarm i fem sekunder, og
+Dobbelttrykk på klokka bytter datofeltet med neste alarm i fem sekunder, og
 `STARDATE`-etiketten med `NEXT ALM`. Av/på i innstillingspanelet, default på —
 et dobbelttrykk gjorde ingenting før, så den endrer ingenting før man trykker.
 
-Krever **SDK 4.44**: både `alarm_service_peek_next()` og `touch_service_*`
-mangler i 4.17.
+Krever **SDK 4.44** for `alarm_service_peek_next()`, som ikke finnes i 4.17.
 
-Pebble har ingen dobbelttrykk-gjenkjenner — `tap_recognizer_create()` kjenner
-bare «a single tap from a single finger» og tar ingen teller. Paringen ligger
-derfor i `src/c/alarm_peek.h` som en ren funksjon, med 300 ms vindu, og
-nullstiller seg ved treff så et raskt trippeltrykk gir ett par og ikke to.
+**Utløseren er akselerometeret, ikke touchskjermen.** Touch ble prøvd først og
+virker ikke: Pebbles Touch-guide sier at «touch input is currently not supported
+in watchfaces … touch is intentionally restricted to watchapps». Bekreftet på
+klokka med et diagnosebygg — abonnementet gikk gjennom,
+`touch_service_is_enabled()` svarte `true`, og det kom **null** hendelser.
+SDK-headeren villeder her: den dokumenterer `non_navigational` som «unarmed
+contact on the idle watchface», altså som om urskiver får trykk. At baklyset
+tenner er heller ikke noe tegn — systemet gjør det uansett.
+
+Å banke på skjermen registreres like fullt, bare gjennom akselerometeret. Gesten
+er den samme; det er sensoren som leser den som er byttet.
+
+Pebble har ingen dobbelttrykk-gjenkjenner, så paringen ligger i
+`src/c/alarm_peek.h` som en ren funksjon med **500 ms** vindu — romsligere enn
+de 300 en touchskjerm ville fått, fordi to bank på en klokke lander lenger fra
+hverandre enn to fingertrykk, og akselerometeret legger på egen deteksjonstid.
+Den nullstiller seg ved treff, så et raskt trippelbank gir ett par og ikke to.
 
 Etiketten er malt inn i illustrasjonen, så kikket maler over den: nøyaktig
 `x63..126, y92..103`. Det er null klaring — den oransje blokka slutter på x62
@@ -231,10 +243,14 @@ Touch-abonnementet holdes bare mens funksjonen er på, og
 uten touchskjerm. Sensoren skanner uansett kontinuerlig for å slå på baklyset,
 så abonnementet legger ikke til en sensor som ellers ville vært av.
 
-**Det emulatoren ikke kan:** den har ingen touch-simulering i det hele tatt
-(`emu-tap` er akselerometer, det finnes ingen `emu-touch`), og det går ikke an
-å sette en alarm i den. Tidsvinduet dekkes derfor av `tools/test_alarm_peek.c`
-på verten, og selve trykket og en ekte alarm kan bare prøves på klokka.
+Hele veien er verifisert i emulatoren med `emu-tap`: to tap utløste kikket,
+`NEXT ALM` og `--:--` ble tegnet, og etter fem sekunder var datoen tilbake med
+null pikslers avvik. Tidsvinduet måtte settes midlertidig vidt under den testen,
+siden to `emu-tap`-kall ikke rekker 500 ms — selve paringen dekkes i stedet av
+`tools/test_alarm_peek.c` på verten.
+
+**Det emulatoren ikke kan:** sette en alarm. Bare `--:--`-grenen er sett her;
+et ekte klokkeslett må prøves på klokka.
 
 ## Tillatelser
 

@@ -30,18 +30,23 @@ int main(void) {
   alarm_peek_is_double_tap(1000, &last);
   check("second tap at +1ms", alarm_peek_is_double_tap(1001, &last), true);
 
+  // A realistic deliberate double tap.
+  last = 0;
+  alarm_peek_is_double_tap(1000, &last);
+  check("second tap at +350ms", alarm_peek_is_double_tap(1350, &last), true);
+
   // Exactly at the boundary still counts.
   last = 0;
   alarm_peek_is_double_tap(1000, &last);
-  check("second tap at +300ms", alarm_peek_is_double_tap(1300, &last), true);
+  check("second tap at +500ms", alarm_peek_is_double_tap(1500, &last), true);
 
   // One millisecond past it does not.
   last = 0;
   alarm_peek_is_double_tap(1000, &last);
-  check("second tap at +301ms", alarm_peek_is_double_tap(1301, &last), false);
+  check("second tap at +501ms", alarm_peek_is_double_tap(1501, &last), false);
 
   // ...and that late tap becomes the start of a new pair, not a dead end.
-  check("third tap pairs with the late one", alarm_peek_is_double_tap(1400, &last), true);
+  check("third tap pairs with the late one", alarm_peek_is_double_tap(1600, &last), true);
 
   // A quick triple is one double tap, not two.
   last = 0;
@@ -49,16 +54,16 @@ int main(void) {
   check("triple: second fires", alarm_peek_is_double_tap(1100, &last), true);
   check("triple: third does not", alarm_peek_is_double_tap(1200, &last), false);
 
-  // Slow tapping never fires.
+  // Tapping slowly never fires. 700ms apart is well clear of the window.
   last = 0;
-  for (uint64_t t = 0; t < 10000; t += 500) {
+  for (uint64_t t = 0; t < 10000; t += 700) {
     if (alarm_peek_is_double_tap(t, &last)) {
       printf("  FAIL slow tapping at t=%llu fired\n", (unsigned long long)t);
       failures++;
     }
   }
 
-  if (failures == 0) { printf("ok: 8 double-tap cases + slow tapping\n"); return 0; }
+  if (failures == 0) { printf("ok: 9 double-tap cases + slow tapping\n"); return 0; }
   printf("%d failure(s)\n", failures);
   return 1;
 }

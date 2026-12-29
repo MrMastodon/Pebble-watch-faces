@@ -49,6 +49,12 @@ prosjekt. Hold konvensjonen nedenfor når du legger til nye watchfaces.
 - Emulatoren kan **ikke** simulere touch. `emu-tap` er akselerometer; det finnes
   ingen `emu-touch`, og ingen måte å sette en alarm. `emu-permission` finnes, men
   bare for `WatchMicrophone`.
+- **Touch virker ikke i watchfaces i det hele tatt** — firmware holder det
+  tilbake med vilje («intentionally restricted to watchapps»). SDK-headeren
+  villeder: den omtaler `non_navigational` som «unarmed contact on the idle
+  watchface». `touch_service_is_enabled()` svarer `true` likevel, og baklyset
+  tenner av systemet, så ingen av delene er tegn på at facet får trykket. Bruk
+  `accel_tap_service_subscribe()` i stedet; den virker (verifisert med `emu-tap`).
 - Emulatoren krever et aktivt X-display — headless miljøer kan bygge
   (`pebble build`), men ikke starte emulatorvinduet.
 

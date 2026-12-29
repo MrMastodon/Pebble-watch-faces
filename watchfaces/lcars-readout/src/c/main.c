@@ -339,10 +339,21 @@ static void start_peek(void) {
   if (s_canvas) layer_mark_dirty(s_canvas);
 }
 
-static void touch_handler(const TouchEvent *event, void *context) {
-  // Only the moment of contact matters; liftoff and drags are somebody else's
-  // gesture.
-  if (!event || event->type != TouchEvent_Touchdown) return;
+// The accelerometer, not the touchscreen. Pebble's Touch guide is explicit:
+// "Touch input is currently not supported in watchfaces ... touch is
+// intentionally restricted to watchapps." Confirmed on the watch: subscribing
+// succeeded, the availability check returned true, and not one event ever
+// arrived. The SDK header misleads here — it documents non_navigational as
+// "unarmed contact on the idle watchface", as though watchfaces got touches.
+//
+// Tapping the screen still registers, just through the accelerometer, so the
+// gesture is the same one; only the sensor reading it changed.
+//
+// Any axis counts. A tap on the face is mostly z, and filtering on that would
+// shed some of the false positives an accelerometer is prone to — but it would
+// also risk rejecting real taps. Tighten it only if stray triggers turn out to
+// be a problem in practice.
+static void tap_handler(AccelAxisType axis, int32_t direction) {
 
   time_t s; uint16_t ms;
   time_ms(&s, &ms);
@@ -351,18 +362,16 @@ static void touch_handler(const TouchEvent *event, void *context) {
   if (alarm_peek_is_double_tap(now, &s_last_tap_ms)) start_peek();
 }
 
-// Subscribing powers the touch sensor, so only hold it while the feature is on.
-// On a watch without a touchscreen touch_service_is_enabled() is false and we
-// never subscribe at all.
+// Only hold the tap service while the feature is on. There is no availability
+// check to make: every Pebble has an accelerometer, unlike the touchscreen.
 static void apply_alarm_peek_setting(void) {
   static bool subscribed = false;
 
   if (s_alarm_peek_enabled && !subscribed) {
-    if (!touch_service_is_enabled()) return;
-    touch_service_subscribe(touch_handler, NULL);
+    accel_tap_service_subscribe(tap_handler);
     subscribed = true;
   } else if (!s_alarm_peek_enabled && subscribed) {
-    touch_service_unsubscribe();
+    accel_tap_service_unsubscribe();
     subscribed = false;
     if (s_peek_timer) { app_timer_cancel(s_peek_timer); s_peek_timer = NULL; }
     end_peek(NULL);
@@ -674,7 +683,7 @@ static void init(void) {
 static void deinit(void) {
   if (s_peek_timer) app_timer_cancel(s_peek_timer);
   s_alarm_peek_enabled = false;
-  apply_alarm_peek_setting();   // unsubscribes the touch service if it is held
+  apply_alarm_peek_setting();   // unsubscribes the tap service if it is held
   tick_timer_service_unsubscribe();
   battery_state_service_unsubscribe();
   connection_service_unsubscribe();

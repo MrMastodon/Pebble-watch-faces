@@ -4,14 +4,19 @@
 #include <stdint.h>
 
 // Double-tap timing, kept apart from the watchface so tools/test_alarm_peek.c
-// can exercise it on the host. The emulator cannot simulate touch at all —
-// there is no emu-touch, only emu-tap for the accelerometer — so this is the
-// only part of the gesture that can be tested anywhere but on the wrist.
+// can exercise it on the host.
 //
-// Pebble has no double-tap recognizer: tap_recognizer_create() documents itself
-// as "a single tap from a single finger" and takes no tap count. So the pairing
-// is ours to do.
-#define ALARM_PEEK_WINDOW_MS 300
+// Pebble has no double-tap recognizer of any kind, so the pairing is ours to
+// do. The taps come from the accelerometer, not the touchscreen: touch is
+// deliberately withheld from watchfaces by the firmware.
+//
+// 500ms, not the 300 a touchscreen would want. Two deliberate knuckle taps on
+// a watch land further apart than two finger taps on a phone, and the
+// accelerometer adds its own detection latency on top. Too generous and stray
+// arm movement starts pairing up; the cost of that is five seconds of alarm
+// where the date should be, which is mild enough to err on the forgiving side
+// until it proves annoying.
+#define ALARM_PEEK_WINDOW_MS 500
 
 // Feed every touchdown here. Returns true on the second tap of a pair.
 //

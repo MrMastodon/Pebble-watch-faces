@@ -23,7 +23,7 @@ module.exports = [
       },
       {
         type: 'text',
-        defaultValue: 'Tap the screen twice to swap the date for your next alarm, for five seconds.'
+        defaultValue: 'Tap the watch twice to swap the date for your next alarm, for five seconds.'
       },
       {
         type: 'text',
