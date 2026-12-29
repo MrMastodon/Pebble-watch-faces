@@ -214,8 +214,7 @@ klokka med et diagnosebygg — abonnementet gikk gjennom,
 `touch_service_is_enabled()` svarte `true`, og det kom **null** hendelser.
 SDK-headeren villeder: den dokumenterer `non_navigational` som «unarmed contact
 on the idle watchface», altså som om urskiver får trykk. At baklyset tenner er
-heller ikke noe tegn — systemet gjør det uansett. Panelet forteller brukeren at
-gesten flyttes til skjermen den dagen touch blir tilgjengelig.
+heller ikke noe tegn — systemet gjør det uansett.
 
 Akselerometerets tap-detektor skiller ikke et vipp fra et bank på kassen. Et
 bank må være hardt før firmwarens faste terskel merker det, og SDK-en

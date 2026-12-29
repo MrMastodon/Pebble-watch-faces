@@ -27,10 +27,6 @@ module.exports = [
       },
       {
         type: 'text',
-        defaultValue: 'The flicks are read by the motion sensor, not the touchscreen, because Pebble does not yet deliver touch events to watchfaces. When it does, this will move to a double tap on the screen.'
-      },
-      {
-        type: 'text',
         // Worth saying: the screen is reflective, so a black ground reflects
         // less of the light it depends on. Dark mode is the dimmer choice
         // outdoors, and on this display it saves no battery either.
