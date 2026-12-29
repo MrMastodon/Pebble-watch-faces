@@ -8,7 +8,10 @@
 var COND = {
   UNKNOWN: 0, CLEAR: 1, PARTLY: 2, CLOUD: 3, FOG: 4, DRIZZLE: 5,
   RAIN: 6, FZRAIN: 7, SNOW: 8, SHOWERS: 9, SNOWSH: 10, STORM: 11,
-  NO_LOCATION: 90, NO_NET: 91
+  // Failure states. A refusal is told apart from a failure on purpose: there is
+  // nothing to retry when the user has said no, and nothing for them to fix
+  // when the network is simply down.
+  NO_LOCATION: 90, NO_NET: 91, LOC_DENIED: 92, NET_DENIED: 93
 };
 
 function conditionFromWmo(code) {

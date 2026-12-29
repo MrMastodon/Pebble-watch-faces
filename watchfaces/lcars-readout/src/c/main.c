@@ -214,10 +214,16 @@ static void apply_condition(int code) {
       s_icon_cond = s_icon_snow;  strcpy(s_cond_text, "SNSH"); break;
     case COND_STORM:
       s_icon_cond = s_icon_storm; strcpy(s_cond_text, "STRM"); break;
+    // "?" is something to wait out, "!" is something to go and fix. Keeping
+    // the two apart is the whole point: a refusal never resolves itself.
     case COND_NO_LOCATION:
       s_icon_cond = NULL;         strcpy(s_cond_text, "GPS?");  break;
     case COND_NO_NET:
       s_icon_cond = NULL;         strcpy(s_cond_text, "NET?");  break;
+    case COND_LOC_DENIED:
+      s_icon_cond = NULL;         strcpy(s_cond_text, "LOC!");  break;
+    case COND_NET_DENIED:
+      s_icon_cond = NULL;         strcpy(s_cond_text, "NET!");  break;
     default:
       s_icon_cond = NULL;         strcpy(s_cond_text, "--");    break;
   }
@@ -250,15 +256,28 @@ static void update_health(void) {
   if (steps_ok & HealthServiceAccessibilityMaskAvailable) {
     snprintf(s_steps_text, sizeof(s_steps_text), "%d",
              (int)health_service_sum_today(HealthMetricStepCount));
+  } else if (steps_ok & HealthServiceAccessibilityMaskNoPermission) {
+    strcpy(s_steps_text, "PERM");
   } else {
     strcpy(s_steps_text, "--");
   }
 
-  HealthValue hr = health_service_peek_current_value(HealthMetricHeartRateBPM);
-  if (hr > 0 && hr < 300) {
-    snprintf(s_hr_text, sizeof(s_hr_text), "%d", (int)hr);
-  } else {
+  // Heart rate used to be peeked blind, so a refused permission looked exactly
+  // like a watch that had not taken a reading yet. Ask first, and say which.
+  HealthServiceAccessibilityMask hr_ok =
+      health_service_metric_accessible(HealthMetricHeartRateBPM,
+                                       time(NULL) - 60, time(NULL));
+  if (hr_ok & HealthServiceAccessibilityMaskNoPermission) {
+    strcpy(s_hr_text, "PERM");
+  } else if (!(hr_ok & HealthServiceAccessibilityMaskAvailable)) {
     strcpy(s_hr_text, "--");
+  } else {
+    HealthValue hr = health_service_peek_current_value(HealthMetricHeartRateBPM);
+    if (hr > 0 && hr < 300) {
+      snprintf(s_hr_text, sizeof(s_hr_text), "%d", (int)hr);
+    } else {
+      strcpy(s_hr_text, "--");
+    }
   }
 #else
   strcpy(s_steps_text, "--");

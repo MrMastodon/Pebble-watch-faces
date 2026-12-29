@@ -27,6 +27,27 @@ function tempUnit() {
   return 'celsius';
 }
 
+// The phone app can tell us the answer before we spend radio time asking.
+// Feature-detected: the permissions model arrived in mobile app 2.0.0, and on
+// anything older this is simply absent and we fall through to trying.
+function permissionState(name) {
+  try {
+    if (Pebble.permissions && typeof Pebble.permissions.query === 'function') {
+      return Pebble.permissions.query(name);
+    }
+  } catch (e) { /* treat an unusable probe as no answer */ }
+  return null;
+}
+
+// A refusal and a failure look similar at the call site but need opposite
+// handling: one is permanent until the user acts, the other is worth retrying.
+function isDenial(e) {
+  if (!e) return false;
+  return e.name === 'NotAllowedError' ||
+         e.code === 'PERMISSION_DENIED' ||
+         e.message === 'PERMISSION_DENIED';
+}
+
 function send(msg) {
   Pebble.sendAppMessage(msg,
     function () { console.log('sent ' + JSON.stringify(msg)); },
@@ -52,14 +73,6 @@ function lastPosition() {
 }
 
 function fetchWeather(lat, lon, attempt) {
-  var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat +
-            '&longitude=' + lon + '&current=temperature_2m,weather_code,is_day' +
-            '&temperature_unit=' + tempUnit();
-
-  var req = new XMLHttpRequest();
-  req.open('GET', url, true);
-  req.timeout = 20000;
-
   function failed(why) {
     console.log('weather fetch failed: ' + why);
     if (attempt < MAX_RETRIES) {
@@ -68,6 +81,34 @@ function fetchWeather(lat, lon, attempt) {
       send({ CONDITION: COND.NO_NET });
     }
   }
+
+  // No retries, and no half-hourly repeat of a request the phone will refuse.
+  // A refusal stands until the user changes it, which no amount of waiting does.
+  function denied(why) {
+    console.log('weather fetch denied: ' + why);
+    send({ CONDITION: COND.NET_DENIED });
+  }
+
+  // Ask before spending radio time on a request that will be blocked. Absent
+  // on phone apps without the permissions model, in which case we just try.
+  if (permissionState('Internet/api.open-meteo.com') === 'denied') {
+    denied('Internet permission is off for api.open-meteo.com');
+    return;
+  }
+
+  var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat +
+            '&longitude=' + lon + '&current=temperature_2m,weather_code,is_day' +
+            '&temperature_unit=' + tempUnit();
+
+  var req = new XMLHttpRequest();
+  try {
+    req.open('GET', url, true);
+  } catch (e) {
+    // A blocked host can refuse at open() rather than on the wire.
+    if (isDenial(e)) { denied('open() refused'); } else { failed('open() threw: ' + e); }
+    return;
+  }
+  req.timeout = 20000;
 
   req.onload = function () {
     if (req.status !== 200) return failed('http ' + req.status);
@@ -85,7 +126,13 @@ function fetchWeather(lat, lon, attempt) {
       failed('parse error: ' + e);
     }
   };
-  req.onerror = function () { failed('network error'); };
+  req.onerror = function (e) {
+    if (isDenial(e) || isDenial(req.error)) {
+      denied('blocked by the Internet permission');
+    } else {
+      failed('network error');
+    }
+  };
   req.ontimeout = function () { failed('timeout'); };
   req.send();
 }
@@ -100,9 +147,19 @@ function updateWeather(attempt) {
     },
     function (err) {
       console.log('location unavailable: ' + err.message);
+
+      // A refusal is not a missed fix. Retrying it three times over three
+      // minutes, every half hour, cannot succeed — the answer only changes
+      // when the user changes it. A stale position is still worth using,
+      // since the weather barely moves in half an hour.
+      var refused = (err && err.code === 1) ||          // PERMISSION_DENIED
+                    permissionState('Location') === 'denied';
       var last = lastPosition();
+
       if (last) {
         fetchWeather(last.lat, last.lon, 0);
+      } else if (refused) {
+        send({ CONDITION: COND.LOC_DENIED });
       } else if (attempt < MAX_RETRIES) {
         // A cold fix indoors can easily miss the first window; retrying beats
         // going quiet until the next half-hourly tick.

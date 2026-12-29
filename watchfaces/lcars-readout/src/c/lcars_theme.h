@@ -149,4 +149,8 @@ typedef enum {
   // conditions so those can grow without colliding.
   COND_NO_LOCATION = 90,
   COND_NO_NET      = 91,
+  // Refused, as opposed to merely unavailable. The user can act on these two,
+  // and the watchface stops retrying once it sees them.
+  COND_LOC_DENIED  = 92,
+  COND_NET_DENIED  = 93,
 } WeatherCondition;

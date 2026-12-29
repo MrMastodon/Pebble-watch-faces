@@ -23,6 +23,28 @@
       "location",
       "health"
     ],
+    "usesPermissions": [
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "api.open-meteo.com"
+          ]
+        },
+        "reason": "To fetch the weather for your location",
+        "required": false
+      },
+      {
+        "name": "Location",
+        "reason": "To fetch the weather where you are",
+        "required": false
+      },
+      {
+        "name": "Health",
+        "reason": "To show your step count and heart rate",
+        "required": false
+      }
+    ],
     "messageKeys": [
       "CONDITION",
       "TEMPERATURE",
@@ -63,7 +85,7 @@
           "type": "font",
           "name": "FONT_ANTONIO_22",
           "file": "fonts/Antonio-Bold.ttf",
-          "characterRegex": "[0-9A-Z%°.:?-]"
+          "characterRegex": "[0-9A-Z%°.:?!-]"
         },
         {
           "type": "font",

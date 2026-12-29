@@ -182,7 +182,7 @@ veier lite.
 |---|---|---|
 | `FONT_ANTONIO_58` | klokkeslett | `[0-9:]` |
 | `FONT_ANTONIO_30` | dato | `[0-9.-]` |
-| `FONT_ANTONIO_22` | avlesningsverdier | `[0-9A-Z%°.:?-]` |
+| `FONT_ANTONIO_22` | avlesningsverdier | `[0-9A-Z%°.:?!-]` |
 | `FONT_ANTONIO_16` | batteriprosent, LINK, AM/PM | `[0-9%AIKLMNP]` |
 
 ## Ikoner
@@ -198,6 +198,58 @@ Telefonen sender `is_day` fra Open-Meteo, som styrer valget.
 
 Kilde-SVG-ene ligger i `resources/images/src/`, og PNG-ene bygges av
 `tools/make_icons.py`.
+
+## Tillatelser
+
+Pebble-appen har en tillatelsesmodell, og facet vises der som **«Legacy App»** —
+bygget før den fantes, så det får alle fem tillatelser automatisk, inkludert to
+vi aldri rører (varsler og timeline-pins) og ubegrenset nettilgang når vi bare
+snakker med én vert.
+
+`package.json` deklarerer derfor `usesPermissions` med akkurat det vi bruker:
+
+| Tillatelse | Hvorfor | `required` |
+|---|---|---|
+| `Internet` (`api.open-meteo.com`) | værdata | nei |
+| `Location` | posisjon for været | nei |
+| `Health` | skritt og puls | nei |
+
+Ingen er påkrevd — klokke, dato og batteri virker uten alle tre.
+
+**Nøkkelen er foreløpig passiv.** Verifisert mot begge installerbare SDK-er:
+`grep -rl usesPermissions` gir null treff i byggeverktøyene til 4.17 og 4.44, og
+`generate_appinfo.py` er funksjonelt identisk i de to. 4.44 er nyeste på alle
+kanaler. Men SDK-en kopierer ukjente nøkler videre, så deklarasjonen **havner
+ordrett i `appinfo.json` i `.pbw`-en** — bekreftet ved å pakke ut bygget. Den
+ligger altså klar for en telefonapp eller SDK som leser den.
+
+### Når noe nektes
+
+Et avslag er ikke det samme som en feil: det endrer seg ikke av seg selv, og det
+er noe brukeren kan gjøre noe med. Derfor skiller facet dem, og slutter å prøve
+på nytt når svaret er nei.
+
+| Vises | Betyr |
+|---|---|
+| `GPS?` | ingen posisjonsfiks ennå — prøver videre |
+| `LOC!` | posisjon **nektet** — gir seg |
+| `NET?` | nettet svarer ikke — prøver videre |
+| `NET!` | nettilgang **nektet** — gir seg |
+| `PERM` (puls/skritt) | helsedata nektet |
+| `--` (puls/skritt) | helsedata utilgjengelig av andre grunner |
+
+`?` er noe å vente ut, `!` er noe å gå og fikse. `!` måtte legges til i
+`FONT_ANTONIO_22` sitt tegnsett — uten `rm -rf build` ville etikettene blitt
+tegnet som `LOC` og `NET`, helt stille, siden waf ikke invaliderer fontcachen.
+
+Der telefonappen støtter det, spør JS-siden med
+`Pebble.permissions.query()` **før** den bruker radio på en forespørsel som
+likevel blir blokkert. Kallet er funksjonsdetektert, så eldre telefonapper er
+upåvirket.
+
+`tools/test_permissions.js` kjører de seks veiene på verten — avslag og feil,
+for både posisjon og nett. Emulatoren kan ikke nå dem: `pypkjs` har ingen
+tillatelsesmodell, så et avslag inntreffer aldri der.
 
 ## Datakilder
 
