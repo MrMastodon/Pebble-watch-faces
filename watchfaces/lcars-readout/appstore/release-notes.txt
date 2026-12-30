@@ -1,6 +1,4 @@
-First release.
-
-Time and stardate in a hand-drawn LCARS frame, with weather, temperature, heart
-rate, steps, battery, phone connection and Quiet Time. Five colour palettes,
-each in light and dark. Flick your wrist twice for your next alarm and today's
-sunrise and sunset.
+Look to Light: the screen can now light up when you raise your wrist to read
+the watch, where the system's own wake-on-motion needs a sharp shake. It is off
+by default and keeps the motion sensor running, so it costs battery. It stays
+dark during Quiet Time and sleep.

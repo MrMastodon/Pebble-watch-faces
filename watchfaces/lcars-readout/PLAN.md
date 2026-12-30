@@ -84,6 +84,36 @@ Bare det aktive temaets bitmaps holdes i minnet, så heapen er uendret — én
 bakgrunn og ett ikonsett om gangen. `apply_theme()` frigjør før den allokerer,
 så toppbruken aldri holder to bakgrunner.
 
+## Look to Light
+
+Tenner skjermen når du løfter håndleddet for å lese klokka. Systemets egen
+«wake on motion» krever et skarpt rykk, så et rolig blikk i halvmørke kan ende
+med mørk skjerm.
+
+Koden er [JohnMetsn/look-to-light](https://github.com/JohnMetsn/look-to-light)
+v1.0.2, **MIT-lisensiert** — to headere på til sammen ~90 linjer, kopiert
+uendret inn i `src/c/`. Lisens og begrunnelse i `third-party/`.
+
+**Av som standard, og det er ikke forsiktighet.** Den krever
+`accel_data_service` på 10 Hz, som etter bibliotekets egen måling er **2,6
+oppvåkninger i sekundet** mot den ene i minuttet facet ellers lever på. Det er
+samme bytte som ble avvist da tap-følsomheten ble forenklet bort. Forskjellen
+er hva man får: den gangen duplisterte rådata-veien noe firmware alt gjorde,
+mens dette gjør noe firmware ikke kan.
+
+Verifisert at strømmen faktisk forsvinner når bryteren står av — telleren
+frøs på samme tall gjennom en hel bevegelsessekvens.
+
+**Den sameksisterer med vippet.** Kikket bruker `accel_tap_service`, denne
+bruker `accel_data_service`, og SDK-headeren sier ingenting om kombinasjonen —
+bare at `accel_service_peek()` ikke kan brukes mens data er abonnert, og vi
+peeker aldri. Målt med begge abonnert: tre emulerte tap kom fram ved siden av
+196 samples.
+
+Biblioteket hopper selv over Quiet Time og søvn, som facet alt gjør for
+vibrering, og `look_shaken()` forkaster samples tatt mens klokka vibrerer —
+denne klokka vibrerer ved frakobling og på hel time.
+
 ## Soloppgang og solnedgang
 
 Samme håndleddsvipp som viser neste alarm tar også over `SENSORS`/`VITALS`-raden

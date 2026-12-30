@@ -55,6 +55,8 @@ prosjekt. Hold konvensjonen nedenfor når du legger til nye watchfaces.
   watchface». `touch_service_is_enabled()` svarer `true` likevel, og baklyset
   tenner av systemet, så ingen av delene er tegn på at facet får trykket. Bruk
   `accel_tap_service_subscribe()` i stedet; den virker (verifisert med `emu-tap`).
+- `pebble emu-accel custom` tar fila **posisjonelt**, ikke som `--file`, selv om
+  kommandoens egen hjelpetekst sier `--file`. Den motsier seg selv.
 - `emu-accel custom` lar akselerometeret bli stående på filas **siste** prøve.
   Ender fila i en spike, spiker den for alltid. Nullstill med
   `emu-accel gravity-z` mellom forsøk — ellers viser en før/etter-sammenligning

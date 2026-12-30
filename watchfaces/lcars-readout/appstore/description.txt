@@ -7,7 +7,7 @@ phone connection.
 
 FIVE PALETTES, LIGHT AND DARK
 Galaxy Class, Intrepid Class, Cardassian, Red Alert and Emergency Power, each
-in a light and a dark theme. Ten looks in all.
+in light and dark. Ten looks in all.
 
 STARDATE
 The date reads as a stardate by default: YYDDD.T, the year, the day of the year
@@ -21,6 +21,10 @@ WEATHER
 Open-Meteo, with no account and no API key. Updates every half hour and keeps
 the last good reading when a fetch fails.
 
+LOOK TO LIGHT
+Can light the screen when you raise your wrist to read the watch, where the
+system needs a sharp shake. Off by default: it costs battery.
+
 QUIET TIME
 The rail reads QUIET while Quiet Time is on, and nothing vibrates through it.
 
@@ -30,7 +34,7 @@ hourly chime, and both flick readouts.
 
 PERMISSIONS
 All three are optional. Location and Internet (api.open-meteo.com) are for the
-weather; Health is for steps and heart rate. The watchface runs without any of
-them and shows dashes where the data would be.
+weather, Health for steps and heart rate. It runs without any of them and
+shows dashes where the data would be.
 
 Open source. Issues and pull requests welcome.

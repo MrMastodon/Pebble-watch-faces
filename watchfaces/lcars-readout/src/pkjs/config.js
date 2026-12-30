@@ -51,6 +51,18 @@ module.exports = [
         defaultValue: 'Flick your wrist twice, quickly. For five seconds the date shows your next alarm, and the sensor row shows sunrise and sunset. Each half can be turned off on its own.'
       },
       {
+        type: 'toggle',
+        messageKey: 'LOOK_LIGHT',
+        label: 'Light up when you look',
+        defaultValue: false
+      },
+      {
+        type: 'text',
+        // The one setting here with a real battery cost, so it says so plainly
+        // and starts off. The library's own figure is 2.6 wake-ups a second.
+        defaultValue: 'Lights the screen when you raise your wrist to read the watch, where the system needs a sharp shake. This keeps the motion sensor running, which uses more battery than anything else here, so it is off to start with. It stays dark during Quiet Time and sleep.'
+      },
+      {
         type: 'text',
         // Worth saying: the screen is reflective, so a black ground reflects
         // less of the light it depends on. Dark mode is the dimmer choice

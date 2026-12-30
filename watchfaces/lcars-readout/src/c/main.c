@@ -5,6 +5,7 @@
 #include "palette_ink.h"
 #include "stardate.h"
 #include "sun_peek.h"
+#include "look_watch.h"
 
 static Window *s_window;
 static Layer *s_canvas;
@@ -57,6 +58,10 @@ static int32_t s_sun[SUN_EVENTS];
 static char s_sun_rise[8];
 static char s_sun_set[8];
 static bool s_sun_showing;
+// Look to Light: turns the backlight on when the wearer looks at the watch,
+// rather than when they shake it. Off by default, because it is the one
+// setting here that costs real battery — see apply_look_setting().
+static bool s_look_enabled;
 
 // Peek state. s_peek_digits is empty when the date is showing normally, which
 // is what selects the peek path in the draw code.
@@ -79,6 +84,7 @@ static uint64_t s_last_tap_ms;
 #define PKEY_PALETTE    10
 #define PKEY_SUN_PEEK   11
 #define PKEY_SUN_TIMES  12
+#define PKEY_LOOK_LIGHT 13
 
 // Defined down with the rest of the resource lifecycle, but called from
 // inbox_received() well above it.
@@ -461,6 +467,36 @@ static void tap_handler(AccelAxisType axis, int32_t direction) {
 
 // Only hold the tap service while the feature is on. There is no availability
 // check to make: every Pebble has an accelerometer, unlike the touchscreen.
+// The accelerometer stream Look to Light needs. By the library's own
+// measurement this is 2.6 wake-ups a second, against the one a minute the
+// watchface otherwise lives on — so it exists only while the setting is on,
+// and the setting starts off.
+//
+// Verified that this coexists with accel_tap_service, which the wrist-flick
+// peek uses: with both subscribed, three emulated taps arrived alongside 196
+// samples. The SDK header does not say they can, only that accel_service_peek()
+// cannot be used while data events are subscribed — and we never peek.
+static void look_accel_handler(AccelData *data, uint32_t num) {
+  for (uint32_t i = 0; i < num; i++) {
+    // Samples taken while the watch buzzes say nothing about the arm, and this
+    // face buzzes: on disconnect and on the hour.
+    if (look_shaken(&data[i])) continue;
+    if (look_feed(data[i].x, data[i].y, data[i].z) == LOOK_STARTED) look_light();
+  }
+  look_pace();
+}
+
+static void apply_look_setting(void) {
+  static bool subscribed = false;
+  if (s_look_enabled && !subscribed) {
+    look_subscribe(look_accel_handler);
+    subscribed = true;
+  } else if (!s_look_enabled && subscribed) {
+    accel_data_service_unsubscribe();
+    subscribed = false;
+  }
+}
+
 static void apply_alarm_peek_setting(void) {
   static bool subscribed = false;
   // One gesture serves both halves, so the tap service is wanted as long as
@@ -608,6 +644,16 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
       s_flick_enabled = on;
       persist_write_bool(PKEY_ALARM_PEEK, s_flick_enabled);
       apply_alarm_peek_setting();
+    }
+  }
+
+  if ((t = dict_find(iter, MESSAGE_KEY_LOOK_LIGHT))) {
+    bool on = (t->type == TUPLE_CSTRING) ? (atoi(t->value->cstring) != 0)
+                                         : (t->value->int32 != 0);
+    if (on != s_look_enabled) {
+      s_look_enabled = on;
+      persist_write_bool(PKEY_LOOK_LIGHT, s_look_enabled);
+      apply_look_setting();
     }
   }
 
@@ -778,6 +824,7 @@ static void init(void) {
   if (persist_exists(PKEY_DARK_MODE))   s_dark = persist_read_bool(PKEY_DARK_MODE);
   if (persist_exists(PKEY_ALARM_PEEK))  s_flick_enabled = persist_read_bool(PKEY_ALARM_PEEK);
   if (persist_exists(PKEY_SUN_PEEK))    s_sun_peek_enabled = persist_read_bool(PKEY_SUN_PEEK);
+  if (persist_exists(PKEY_LOOK_LIGHT))  s_look_enabled = persist_read_bool(PKEY_LOOK_LIGHT);
   // Stored as one blob rather than four keys: they are written together on
   // every weather fetch and are meaningless apart.
   if (persist_exists(PKEY_SUN_TIMES))
@@ -812,6 +859,7 @@ static void init(void) {
   s_connected = connection_service_peek_pebble_app_connection();
 
   apply_alarm_peek_setting();
+  apply_look_setting();
 
   tick_timer_service_subscribe(MINUTE_UNIT, tick_handler);
   battery_state_service_subscribe(update_battery);
@@ -832,7 +880,10 @@ static void init(void) {
 static void deinit(void) {
   if (s_peek_timer) app_timer_cancel(s_peek_timer);
   s_flick_enabled = false;
+  s_sun_peek_enabled = false;
   apply_alarm_peek_setting();   // unsubscribes the tap service if it is held
+  s_look_enabled = false;
+  apply_look_setting();         // and the data stream, if that is held too
   tick_timer_service_unsubscribe();
   battery_state_service_unsubscribe();
   connection_service_unsubscribe();
