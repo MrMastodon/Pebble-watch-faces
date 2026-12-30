@@ -2,7 +2,7 @@ An LCARS-style readout for the Pebble Time 2, drawn black-on-white so it stays
 readable in daylight on the reflective screen.
 
 The clock sits in a hand-drawn computer frame with a stardate banner below it,
-and live readouts for weather, temperature, heart rate, steps, battery and your
+and readouts for weather, temperature, heart rate, steps, battery and your
 phone connection.
 
 FIVE PALETTES, LIGHT AND DARK
@@ -11,30 +11,30 @@ in light and dark. Ten looks in all.
 
 STARDATE
 The date reads as a stardate by default: YYDDD.T, the year, the day of the year
-and tenths of the day elapsed. Three ordinary date formats are there too.
+and tenths of the day elapsed. Three ordinary formats are there too.
 
 FLICK FOR MORE
 Flick your wrist twice and for five seconds the date shows your next alarm and
-the sensor row shows sunrise and sunset. Each half can be switched off.
+the sensor row shows sunrise and sunset. Either half can be switched off.
 
 WEATHER
 Open-Meteo, with no account and no API key. Updates every half hour and keeps
-the last good reading when a fetch fails.
+the last reading when a fetch fails.
 
 LOOK TO LIGHT
 Can light the screen when you raise your wrist to read the watch, where the
-system needs a sharp shake. Off by default: it costs battery.
+system needs a sharp shake. You set how deliberate the raise must be. Off by
+default: it costs battery.
 
 QUIET TIME
 The rail reads QUIET while Quiet Time is on, and nothing vibrates through it.
 
 SETTINGS
 Palette, dark mode, date format, temperature unit, vibration on disconnect,
-hourly chime, and both flick readouts.
+hourly chime, and the flick readouts.
 
 PERMISSIONS
 All three are optional. Location and Internet (api.open-meteo.com) are for the
-weather, Health for steps and heart rate. It runs without any of them and
-shows dashes where the data would be.
+weather, Health for steps and heart rate. Without them it shows dashes.
 
-Open source. Issues and pull requests welcome.
+Open source.

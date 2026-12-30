@@ -18,7 +18,7 @@ portalen viser dem.
 | Source URL | `https://github.com/MrMastodon/Pebble-watch-faces` |
 | Hide my app | la stå av |
 | Release Notes | lim inn `release-notes.txt` |
-| App Binary | `../dist/lcars-readout.pbw` (nå **1.0.1**) |
+| App Binary | `../dist/lcars-readout.pbw` (nå **1.0.2**) |
 
 ## Bilder
 
@@ -41,9 +41,8 @@ Veiledningen krever at de **ikke** har ramme rundt, og det har de ikke.
 ## Det du bør vite før du sender
 
 **Versjonen kan ikke brukes om igjen.** Rebble godtar en utgivelse bare hvis
-versjonen er høyere enn alle tidligere publiserte. Pakka står nå på `1.0.1`,
-siden `1.0.0` allerede er sendt inn. Er den ikke sendt enda, kan du laste opp
-`1.0.1` i stedet — tallet trenger ikke være sammenhengende, bare stigende.
+versjonen er høyere enn alle tidligere publiserte. Pakka står nå på `1.0.2`.
+Har du ikke lastet opp `1.0.0` eller `1.0.1` enda, laster du bare opp denne — tallet trenger ikke være sammenhengende, bare stigende.
 
 **UUID-en er `c5b28b21-c964-45e1-89ae-f9dff105b461`** og må være unik i
 butikken. Den er generert for dette prosjektet, ikke arvet fra en SDK-mal.

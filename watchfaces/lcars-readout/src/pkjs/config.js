@@ -57,6 +57,22 @@ module.exports = [
         defaultValue: false
       },
       {
+        type: 'select',
+        messageKey: 'LOOK_SENS',
+        label: 'How deliberate a look',
+        // Order must match LookGate in src/c/look_gate.h.
+        defaultValue: '1',
+        options: [
+          { label: 'Prompt', value: '0' },
+          { label: 'Steady', value: '1' },
+          { label: 'Firm', value: '2' }
+        ]
+      },
+      {
+        type: 'text',
+        defaultValue: 'Prompt lights the moment your wrist reaches the right angle, which can catch an arm on its way somewhere else. Steady and Firm want the angle held, and held squarer on, so they light a moment later.'
+      },
+      {
         type: 'text',
         // The one setting here with a real battery cost, so it says so plainly
         // and starts off. The library's own figure is 2.6 wake-ups a second.

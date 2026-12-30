@@ -1,7 +1,7 @@
 {
   "name": "lcars-readout",
   "author": "",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "keywords": [
     "pebble-app"
   ],
@@ -62,7 +62,8 @@
       "SUN_S0",
       "SUN_R1",
       "SUN_S1",
-      "LOOK_LIGHT"
+      "LOOK_LIGHT",
+      "LOOK_SENS"
     ],
     "resources": {
       "media": [

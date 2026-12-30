@@ -6,6 +6,7 @@
 #include "stardate.h"
 #include "sun_peek.h"
 #include "look_watch.h"
+#include "look_gate.h"
 
 static Window *s_window;
 static Layer *s_canvas;
@@ -62,6 +63,8 @@ static bool s_sun_showing;
 // rather than when they shake it. Off by default, because it is the one
 // setting here that costs real battery — see apply_look_setting().
 static bool s_look_enabled;
+static int  s_look_gate = LOOK_GATE_STEADY;
+static LookGateState s_gate;
 
 // Peek state. s_peek_digits is empty when the date is showing normally, which
 // is what selects the peek path in the draw code.
@@ -85,6 +88,7 @@ static uint64_t s_last_tap_ms;
 #define PKEY_SUN_PEEK   11
 #define PKEY_SUN_TIMES  12
 #define PKEY_LOOK_LIGHT 13
+#define PKEY_LOOK_GATE  14
 
 // Defined down with the rest of the resource lifecycle, but called from
 // inbox_received() well above it.
@@ -481,7 +485,11 @@ static void look_accel_handler(AccelData *data, uint32_t num) {
     // Samples taken while the watch buzzes say nothing about the arm, and this
     // face buzzes: on disconnect and on the hour.
     if (look_shaken(&data[i])) continue;
-    if (look_feed(data[i].x, data[i].y, data[i].z) == LOOK_STARTED) look_light();
+    bool started = look_feed(data[i].x, data[i].y, data[i].z) == LOOK_STARTED;
+    // Every sample goes through the gate, not just the reported one: it waits
+    // for the pose to settle, so the samples after the report are the point.
+    if (look_gate_feed(&s_gate, s_look_gate, started, data[i].x, data[i].y))
+      look_light();
   }
   look_pace();
 }
@@ -489,6 +497,7 @@ static void look_accel_handler(AccelData *data, uint32_t num) {
 static void apply_look_setting(void) {
   static bool subscribed = false;
   if (s_look_enabled && !subscribed) {
+    s_gate = (LookGateState){ 0 };
     look_subscribe(look_accel_handler);
     subscribed = true;
   } else if (!s_look_enabled && subscribed) {
@@ -644,6 +653,15 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
       s_flick_enabled = on;
       persist_write_bool(PKEY_ALARM_PEEK, s_flick_enabled);
       apply_alarm_peek_setting();
+    }
+  }
+
+  if ((t = dict_find(iter, MESSAGE_KEY_LOOK_SENS))) {
+    int v = (t->type == TUPLE_CSTRING) ? atoi(t->value->cstring) : t->value->int32;
+    if (v >= 0 && v <= LOOK_GATE_FIRM && v != s_look_gate) {
+      s_look_gate = v;
+      s_gate = (LookGateState){ 0 };   // a half-counted look means nothing now
+      persist_write_int(PKEY_LOOK_GATE, s_look_gate);
     }
   }
 
@@ -825,6 +843,7 @@ static void init(void) {
   if (persist_exists(PKEY_ALARM_PEEK))  s_flick_enabled = persist_read_bool(PKEY_ALARM_PEEK);
   if (persist_exists(PKEY_SUN_PEEK))    s_sun_peek_enabled = persist_read_bool(PKEY_SUN_PEEK);
   if (persist_exists(PKEY_LOOK_LIGHT))  s_look_enabled = persist_read_bool(PKEY_LOOK_LIGHT);
+  if (persist_exists(PKEY_LOOK_GATE))   s_look_gate = persist_read_int(PKEY_LOOK_GATE);
   // Stored as one blob rather than four keys: they are written together on
   // every weather fetch and are meaningless apart.
   if (persist_exists(PKEY_SUN_TIMES))

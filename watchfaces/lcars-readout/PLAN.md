@@ -104,6 +104,30 @@ mens dette gjør noe firmware ikke kan.
 Verifisert at strømmen faktisk forsvinner når bryteren står av — telleren
 frøs på samme tall gjennom en hel bevegelsessekvens.
 
+### Hvor bevisst et blikk må være
+
+`look.h` fyrer på **første** prøve som lander i lesestillingen, så en arm som
+feier gjennom den vinkelen på vei et annet sted er nok. `src/c/look_gate.h`
+ligger oppå og krever at stillingen holdes, i et strammere vindu enn
+biblioteket bruker:
+
+| Nivå | y maks | x maks | holdes |
+|---|---|---|---|
+| Prompt | 150 | 550 | — (bibliotekets eget vindu) |
+| **Steady** (standard) | 120 | 450 | ~0,3 s |
+| Firm | 90 | 350 | ~0,5 s |
+
+De vendorerte headerne er **ikke** rørt — porten leser de samme prøvene
+detektoren alt leverer, så den koster ingenting.
+
+Et rapportert blikk som ennå ikke er bekreftet fortsetter å telle, så det
+hjelper å holde stillingen et øyeblikk til. Uten det ville en nesten-treff bli
+stående mørk til armen gikk ned igjen, siden `look.h` ikke rapporterer samme
+løft to ganger.
+
+Verifisert i emulatoren med en konstruert gjennomdrags-sekvens — to prøver i
+lesestilling og så videre: den tenner på Prompt og forblir mørk på Steady.
+
 **Den sameksisterer med vippet.** Kikket bruker `accel_tap_service`, denne
 bruker `accel_data_service`, og SDK-headeren sier ingenting om kombinasjonen —
 bare at `accel_service_peek()` ikke kan brukes mens data er abonnert, og vi

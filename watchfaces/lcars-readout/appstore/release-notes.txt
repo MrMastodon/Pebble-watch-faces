@@ -1,4 +1,4 @@
-Look to Light: the screen can now light up when you raise your wrist to read
-the watch, where the system's own wake-on-motion needs a sharp shake. It is off
-by default and keeps the motion sensor running, so it costs battery. It stays
-dark during Quiet Time and sleep.
+Look to Light can now be told how deliberate a look has to be. Prompt lights the
+moment your wrist reaches the right angle, which can catch an arm on its way
+somewhere else; Steady and Firm want the angle held, and held squarer on. Steady
+is the new default.
