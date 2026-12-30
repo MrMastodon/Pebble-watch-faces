@@ -67,6 +67,13 @@ module.exports = [
           { label: 'MM.DD.YYYY', value: '1' },
           { label: 'YYYY-MM-DD', value: '2' }
         ]
+      },
+      {
+        type: 'text',
+        // Without this the field is just digits. Every stardate convention is
+        // somebody's invention, so say which one this is and work an example
+        // through — the reader cannot infer it from one sample.
+        defaultValue: 'Stardate reads YYDDD.T: the year, the day of the year, and tenths of the day elapsed. So 26364.2 is day 364 of 2026, a fifth of the way through.'
       }
     ]
   },

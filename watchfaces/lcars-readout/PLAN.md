@@ -125,6 +125,10 @@ ikke det — ingenting er funnet på, og den leses likevel som en stjernedato.
 Krever ingen nye glyfer: siffer og punktum er alt i `FONT_ANTONIO_30`. Målt til
 89 px av feltets 146.
 
+Panelet forklarer formatet under valget, med et gjennomregnet eksempel.
+Uten det er feltet bare siffer: enhver stjernedatokonvensjon er noens påfunn,
+så det må stå hvilken dette er, og leseren kan ikke utlede nøkkelen av én prøve.
+
 De tre Gregorianske formatene står igjen som valg. Enumverdien er **lagt til
 som 3**, ikke satt inn foran, siden de tre andre er verdiene som alt ligger
 persistert på klokka og sendes fra panelet.
