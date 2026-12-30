@@ -225,6 +225,14 @@ static void canvas_update_proc(Layer *layer, GContext *ctx) {
     draw_text(ctx, "LINK", s_font_batt, LINK_X, LINK_Y, LINK_W, LINK_H,
               GTextAlignmentCenter);
   }
+  // No event service exists for Quiet Time, so this is read at draw time. The
+  // minute tick already redraws, and Quiet Time only ever turns over on a
+  // minute boundary, so nothing finer is needed.
+  if (quiet_time_is_active()) {
+    graphics_context_set_text_color(ctx, ink.quiet);
+    draw_text(ctx, "QUIET", s_font_batt, QT_X, QT_Y, QT_W, QT_H,
+              GTextAlignmentCenter);
+  }
   graphics_context_set_text_color(ctx, text_on_ground());
 
   if (s_icon_cond) {

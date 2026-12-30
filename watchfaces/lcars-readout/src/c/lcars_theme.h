@@ -58,6 +58,18 @@
 // ---------------------------------------------------------------------------
 // Content column
 // ---------------------------------------------------------------------------
+// Quiet Time, in the block the battery vacated (interior y 174..200). The
+// watchface has always honoured Quiet Time — buzz() checks it before every
+// vibration — but never said so. This is the block saying it out loud.
+//
+// Its own block rather than sharing LINK's: that one is 19px tall, which is one
+// line of Antonio 16, so a shared block would mean losing the connection
+// indicator for the whole night.
+#define QT_X 0
+#define QT_Y 181
+#define QT_W 50
+#define QT_H 15
+
 #define CONT_X 52
 #define CONT_W 146
 

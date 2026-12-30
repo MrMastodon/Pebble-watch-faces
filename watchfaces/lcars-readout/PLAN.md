@@ -39,6 +39,7 @@ må måles om hvis illustrasjonen endres.
 | Puls | x 147–198, y 159–174 |
 | Skritt | x 147–198, y 200–216 |
 | LINK (BT) | x 0–50, y 4–19 (Antonio 16) |
+| QUIET (Quiet Time) | x 0–50, y 181–196 (Antonio 16) |
 
 Klokkeslett og dato er sentrert ved å måle faktisk avstand fra sifrene til
 nærmeste grafikk over og under, ikke mot hullet i illustrasjonen: klokka står
@@ -82,6 +83,26 @@ hjerte og fotspor er malt inn i bakgrunnen og snur gratis med den.
 Bare det aktive temaets bitmaps holdes i minnet, så heapen er uendret — én
 bakgrunn og ett ikonsett om gangen. `apply_theme()` frigjør før den allokerer,
 så toppbruken aldri holder to bakgrunner.
+
+## Quiet Time
+
+Facet har alltid respektert Quiet Time — `buzz()` sjekker
+`quiet_time_is_active()` før hver vibrering — men sa det aldri. Nå står `QUIET`
+i blokka batteriet forlot (innside y 174–200) så lenge den er på.
+
+**Egen blokk, ikke delt med `LINK`.** `LINK`-blokka er 19 px høy, altså én linje
+Antonio 16, så en delt blokk ville betydd å miste tilkoblingsvisningen hele
+natta. Blokka under elbuen stod tom etter at batteriet flyttet ned, så dette
+fyller et hull i stedet for å legge til støy.
+
+Det finnes ingen hendelsestjeneste for Quiet Time, så den leses ved tegning.
+Minuttikket tegner uansett om, og Quiet Time slår bare over på et
+minuttskille — noe finere trengs ikke.
+
+`Q` og `U` måtte legges til i `FONT_ANTONIO_16`, med `rm -rf build`.
+Etiketten er tredje oppføring i den genererte blekk-tabellen, så den følger
+paletten som de to andre. Laveste etikettkontrast over alle ti varianter er nå
+5,07:1.
 
 ## Stjernedato
 
@@ -279,7 +300,7 @@ veier lite.
 | `FONT_ANTONIO_58` | klokkeslett | `[0-9:]` |
 | `FONT_ANTONIO_30` | dato, alarmtid | `[0-9.:-]` |
 | `FONT_ANTONIO_22` | avlesningsverdier | `[0-9A-Z%°.:?!-]` |
-| `FONT_ANTONIO_16` | batteriprosent, LINK, AM/PM, NEXT ALM | `[0-9%AEIKLMNPRTX-]` |
+| `FONT_ANTONIO_16` | batteri, LINK, QUIET, AM/PM, NEXT ALM | `[0-9%AEIKLMNPQRTUX-]` |
 
 ## Ikoner
 
