@@ -15,12 +15,15 @@ module.exports = [
         label: 'Colour palette',
         // Order must match the Palette enum in src/c/lcars_theme.h.
         defaultValue: '0',
+        // Ship classes rather than series names: a class is descriptive and
+        // does not borrow a title outright. The colour is kept in the label
+        // because the name alone does not tell you what you are picking.
         options: [
-          { label: 'Gold', value: '0' },
-          { label: 'Blue', value: '1' },
-          { label: 'Ochre', value: '2' },
-          { label: 'Red alert', value: '3' },
-          { label: 'Monochrome', value: '4' }
+          { label: 'Galaxy Class (gold)', value: '0' },
+          { label: 'Intrepid Class (blue)', value: '1' },
+          { label: 'Cardassian (ochre)', value: '2' },
+          { label: 'Red Alert (red)', value: '3' },
+          { label: 'Emergency Power (grey)', value: '4' }
         ]
       },
       {

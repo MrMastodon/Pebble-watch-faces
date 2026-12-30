@@ -275,6 +275,11 @@ farger, godt under 16-grensen for `4BitPalette`.
 
 ## Paletter
 
+Navnene er skipsklasser og tilstander — en klasse er beskrivende og låner ikke
+en serietittel direkte. Fargen står i etiketten likevel, for navnet alene sier
+ikke hva du velger. `Emergency Power` gir sort-hvit en forklaring i fiksjonen:
+fargene er borte fordi strømmen er det.
+
 Fem fargepaletter, hver i lys og mørk — ti bakgrunnsbilder, alle utledet av
 `tools/prep_background.py` fra den samme håndtegnede illustrasjonen.
 
@@ -530,7 +535,7 @@ krever `enableMultiJS` — den var allerede på. Sju innstillinger:
 | Temperatur | Celsius / Fahrenheit | telefonen ber Open-Meteo om enheten |
 | Vibrering ved brudd | av / kort / lang | `buzz()` på klokka |
 | Timesignal | av / på | sjekk på `tm_min == 0` i tick-handleren |
-| Fargepalett | gull / blå / oker / rødalarm / sort-hvit | bytter bakgrunn og tekstfarger |
+| Fargepalett | Galaxy Class / Intrepid Class / Cardassian / Red Alert / Emergency Power | bytter bakgrunn og tekstfarger |
 | Dark mode | av / på | bytter bakgrunn, ikonsett og tekstfarger |
 | Dobbelt håndleddsvipp | av / på | viser neste alarm i 5 s |
 
