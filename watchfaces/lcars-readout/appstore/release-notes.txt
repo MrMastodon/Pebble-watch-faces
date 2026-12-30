@@ -1,0 +1,6 @@
+First release.
+
+Time and stardate in a hand-drawn LCARS frame, with weather, temperature, heart
+rate, steps, battery, phone connection and Quiet Time. Five colour palettes,
+each in light and dark. Flick your wrist twice for your next alarm and today's
+sunrise and sunset.

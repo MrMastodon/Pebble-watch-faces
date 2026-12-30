@@ -1,0 +1,64 @@
+# Innsending til Rebble
+
+<https://dev-portal.rebble.io/submit>
+
+Alt skjemaet ber om ligger i denne mappa. Feltene under er i den rekkefølgen
+portalen viser dem.
+
+## Felt
+
+| Felt | Verdi |
+|---|---|
+| Watchface Name | `LCARS Readout` |
+| App Type | Watchface |
+| App Category | Daily |
+| Special Permissions | **ikke** kryss av for timeline — facet bruker den ikke |
+| Description | lim inn `description.txt` (1401 av 1600 tegn) |
+| Website | `https://github.com/MrMastodon/Pebble-watch-faces` |
+| Source URL | `https://github.com/MrMastodon/Pebble-watch-faces` |
+| Hide my app | la stå av |
+| Release Notes | lim inn `release-notes.txt` |
+| App Binary | `../dist/lcars-readout.pbw` |
+
+## Bilder
+
+| Felt | Fil | Mål |
+|---|---|---|
+| Large icon | `largeicon.png` | 576×576 |
+| Small icon | `smallicon.png` | 192×192 |
+| Appstore Banner | `banner.png` | 720×320 (valgfritt for watchfaces) |
+| Screenshots → Emery | `screenshots/emery-1` … `emery-5` | 200×228 hver |
+
+Bare **Emery**-fanen skal fylles. Facet bygges ikke for andre plattformer, så
+la de andre stå tomme — en tom fane er ikke en feil.
+
+Målene er hentet fra portalens egne malbilder, som oppgir dem selv:
+`dev-portal.rebble.io/res/img/{largeicon,smallicon,newappbanner}.png`.
+
+Skjermbildene er usminkede PNG-er rett fra emulatoren i full oppløsning.
+Veiledningen krever at de **ikke** har ramme rundt, og det har de ikke.
+
+## Det du bør vite før du sender
+
+**Versjonen kan ikke brukes om igjen.** Rebble godtar en utgivelse bare hvis
+versjonen er høyere enn alle tidligere publiserte. `1.0.0` er altså
+engangsbruk — neste opplasting må være `1.0.1` eller høyere, satt i
+`package.json` og bygget på nytt.
+
+**UUID-en er `c5b28b21-c964-45e1-89ae-f9dff105b461`** og må være unik i
+butikken. Den er generert for dette prosjektet, ikke arvet fra en SDK-mal.
+
+**Skjermbilde 2 viser kikket**, altså tilstanden etter dobbelt håndleddsvipp.
+Den varer i fem sekunder på klokka, så bildet er tatt med et bygg som holder
+den framme. Tilstanden er ekte; bare varigheten er endret for å fange den.
+
+**Navnet.** LCARS og Star Trek er varemerker som tilhører Paramount. Beskrivende
+bruk i en gratis fan-laget watchface er vanlig i Pebble-butikken, og `Star Trek`
+står ikke i tittelen eller på banneret — men det er din avgjørelse, ikke min.
+Palettnavnene er skipsklasser av samme grunn.
+
+## Etter innsending
+
+Facet er bygget for SDK 4.44 og krever firmware 4.44.3 eller nyere, altså en
+Pebble Time 2. Det er verdt å nevne hvis noen spør hvorfor den ikke dukker opp
+på eldre klokker.
