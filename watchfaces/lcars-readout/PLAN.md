@@ -83,6 +83,35 @@ Bare det aktive temaets bitmaps holdes i minnet, så heapen er uendret — én
 bakgrunn og ett ikonsett om gangen. `apply_theme()` frigjør før den allokerer,
 så toppbruken aldri holder to bakgrunner.
 
+## Stjernedato
+
+Banneret har alltid sagt `STARDATE` mens feltet under viste `29.12.2026`.
+Etiketten var altså usann. Standardformatet er nå en stjernedato, bygget i
+TNG-formen — fem siffer, punktum, ett til:
+
+```
+    YY DDD . T      26364.2
+    │  │     └ tidel av døgnet, så den flytter seg hver 2t24m
+    │  └────── dag i året, 1..366
+    └───────── siste to siffer av året
+```
+
+Hvert siffer er utledet av faktisk dato og klokkeslett. Skjermkanon forankrer
+stjernedato 41000 til år 2364, som blir negativt for ethvert virkelig årstall,
+så fankalkulatorer velger en vilkårlig forskyvning for å unngå det. Denne gjør
+ikke det — ingenting er funnet på, og den leses likevel som en stjernedato.
+
+Krever ingen nye glyfer: siffer og punktum er alt i `FONT_ANTONIO_30`. Målt til
+89 px av feltets 146.
+
+De tre Gregorianske formatene står igjen som valg. Enumverdien er **lagt til
+som 3**, ikke satt inn foran, siden de tre andre er verdiene som alt ligger
+persistert på klokka og sendes fra panelet.
+
+`tools/test_stardate.c` dekker døgnets tideler, årsskifter, skuddår og at
+feltet alltid er sju tegn — det siste fordi en feil nevner ville gitt `.10` og
+sprengt bredden uten å gi feil ellers.
+
 ## 12- og 24-timers visning
 
 Facet følger klokkas egen 12/24t-innstilling via `clock_is_24h_style()`. Det er
@@ -425,7 +454,7 @@ krever `enableMultiJS` — den var allerede på. Sju innstillinger:
 
 | Innstilling | Valg | Virker |
 |---|---|---|
-| Datoformat | `DD.MM.YYYY` / `MM.DD.YYYY` / `YYYY-MM-DD` | klokka bytter `strftime`-mønster |
+| Datoformat | **stjernedato** (standard) / `DD.MM.YYYY` / `MM.DD.YYYY` / `YYYY-MM-DD` | klokka bytter format |
 | Temperatur | Celsius / Fahrenheit | telefonen ber Open-Meteo om enheten |
 | Vibrering ved brudd | av / kort / lang | `buzz()` på klokka |
 | Timesignal | av / på | sjekk på `tm_min == 0` i tick-handleren |

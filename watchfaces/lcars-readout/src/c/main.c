@@ -3,6 +3,7 @@
 #include "clock_format.h"
 #include "alarm_peek.h"
 #include "palette_ink.h"
+#include "stardate.h"
 
 static Window *s_window;
 static Layer *s_canvas;
@@ -41,7 +42,7 @@ static bool s_connected;
 
 // Settings, mirrored from the Clay panel and persisted so they survive a
 // reload without waiting on the phone.
-static int  s_date_format = DATE_DMY;
+static int  s_date_format = DATE_STARDATE;
 static bool s_temp_fahrenheit = false;
 static int  s_vibe_bt = VIBE_SHORT;
 static bool s_vibe_hourly = false;
@@ -308,10 +309,16 @@ static void update_time(struct tm *t) {
                      s_ampm_text, sizeof(s_ampm_text));
   }
 
-  const char *fmt = "%d.%m.%Y";
-  if (s_date_format == DATE_MDY) fmt = "%m.%d.%Y";
-  else if (s_date_format == DATE_ISO) fmt = "%Y-%m-%d";
-  strftime(s_date_text, sizeof(s_date_text), fmt, t);
+  if (s_date_format == DATE_STARDATE) {
+    // The banner says STARDATE; this is the one format that makes that true.
+    stardate_format(t->tm_year + 1900, t->tm_yday, t->tm_hour, t->tm_min,
+                    s_date_text, sizeof(s_date_text));
+  } else {
+    const char *fmt = "%d.%m.%Y";
+    if (s_date_format == DATE_MDY) fmt = "%m.%d.%Y";
+    else if (s_date_format == DATE_ISO) fmt = "%Y-%m-%d";
+    strftime(s_date_text, sizeof(s_date_text), fmt, t);
+  }
 }
 
 // ---------------------------------------------------------------------------

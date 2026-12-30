@@ -56,10 +56,13 @@ module.exports = [
         type: 'select',
         messageKey: 'DATE_FORMAT',
         label: 'Date format',
-        defaultValue: '0',
-        // The pattern, not a sample date — the point is to show the shape of
-        // the format rather than make the reader decode an example.
+        // Stardate by default: the banner above the field says STARDATE, and
+        // this is the one format that makes that true.
+        defaultValue: '3',
+        // The others show the pattern, not a sample date — the point is the
+        // shape of the format, not an example to decode.
         options: [
+          { label: 'Stardate', value: '3' },
           { label: 'DD.MM.YYYY', value: '0' },
           { label: 'MM.DD.YYYY', value: '1' },
           { label: 'YYYY-MM-DD', value: '2' }

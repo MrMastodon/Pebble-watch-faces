@@ -152,6 +152,9 @@ typedef enum {
   DATE_DMY = 0,   // 31.12.2026
   DATE_MDY = 1,   // 12.31.2026
   DATE_ISO = 2,   // 2026-12-31
+  // Appended rather than inserted: these are the values persisted on the watch
+  // and sent by the settings panel, so the existing three cannot shift.
+  DATE_STARDATE = 3,   // 26364.5
 } DateFormat;
 
 typedef enum {
