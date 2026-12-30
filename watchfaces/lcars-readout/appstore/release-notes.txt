@@ -1,4 +1,10 @@
-The look-to-light sensitivity is now named plainly: High, Medium and Low, where
-High lights the moment your wrist reaches the right angle and Low wants it held.
-The settings page also says what this is not — the watch's own motion backlight,
-which needs a shake and is set separately.
+Look to Light. The screen can now light up when you raise your wrist to read the
+watch, where the watch's own motion backlight needs a shake. The two are
+separate — leave the watch's own setting as you like it.
+
+It is off by default, because it keeps the motion sensor running and that costs
+battery. Sensitivity is yours to set: High lights the moment your wrist reaches
+the right angle, Medium and Low want it held. It stays dark during Quiet Time
+and sleep.
+
+Wrist-raise detection by John Metsn (look-to-light, MIT).

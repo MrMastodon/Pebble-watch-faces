@@ -38,6 +38,24 @@ Målene er hentet fra portalens egne malbilder, som oppgir dem selv:
 Skjermbildene er usminkede PNG-er rett fra emulatoren i full oppløsning.
 Veiledningen krever at de **ikke** har ramme rundt, og det har de ikke.
 
+## Hvis du alt har lastet opp en versjon
+
+Da er det en **ny utgivelse** på den samme appen, ikke en ny innsending. Tre
+felt skal røres:
+
+| Felt | Hva |
+|---|---|
+| App Binary | `../dist/lcars-readout.pbw`, nå 1.0.3 |
+| Description | `description.txt` på nytt — den har fått avsnittet om Look to Light og krediteringen |
+| Release Notes | `release-notes.txt` på nytt |
+
+**Ikonene, banneret og skjermbildene er uendret** og skal ikke lastes opp igjen.
+Look to Light endrer ingenting på skjermen, så de fem bildene stemmer fortsatt.
+
+Utgivelsesnotatet beskriver hele spranget fra 1.0.0, ikke bare siste finpuss.
+Har du aldri fått lastet opp noe, er dette i stedet den første innsendingen —
+da gjelder tabellen øverst, og notatet kan begynne med «First release.»
+
 ## Kreditering
 
 Beskrivelsen krediterer **John Metsn** for blikk-gjenkjenningen, som er
