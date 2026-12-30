@@ -1,4 +1,4 @@
-Look to Light can now be told how deliberate a look has to be. Prompt lights the
-moment your wrist reaches the right angle, which can catch an arm on its way
-somewhere else; Steady and Firm want the angle held, and held squarer on. Steady
-is the new default.
+The look-to-light sensitivity is now named plainly: High, Medium and Low, where
+High lights the moment your wrist reaches the right angle and Low wants it held.
+The settings page also says what this is not — the watch's own motion backlight,
+which needs a shake and is set separately.

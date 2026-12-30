@@ -90,6 +90,13 @@ Tenner skjermen når du løfter håndleddet for å lese klokka. Systemets egen
 «wake on motion» krever et skarpt rykk, så et rolig blikk i halvmørke kan ende
 med mørk skjerm.
 
+**Dette er ikke klokkas egen bevegelsesbaklys.** Den ligger under Settings på
+klokka, krever et rykk, og settes uavhengig av dette. Panelet og
+butikkbeskrivelsen sier det begge steder, fordi de to ellers er lette å blande.
+
+**John Metsn krediteres i butikkbeskrivelsen.** MIT krever at opphavsmerket
+følger med når koden distribueres, og en `.pbw` bærer ikke lisensfiler selv.
+
 Koden er [JohnMetsn/look-to-light](https://github.com/JohnMetsn/look-to-light)
 v1.0.2, **MIT-lisensiert** — to headere på til sammen ~90 linjer, kopiert
 uendret inn i `src/c/`. Lisens og begrunnelse i `third-party/`.
@@ -113,9 +120,15 @@ biblioteket bruker:
 
 | Nivå | y maks | x maks | holdes |
 |---|---|---|---|
-| Prompt | 150 | 550 | — (bibliotekets eget vindu) |
-| **Steady** (standard) | 120 | 450 | ~0,3 s |
-| Firm | 90 | 350 | ~0,5 s |
+| High | 150 | 550 | — (bibliotekets eget vindu) |
+| **Medium** (standard) | 120 | 450 | ~0,3 s |
+| Low | 90 | 350 | ~0,5 s |
+
+Panelet kalte dette først «How deliberate a look» med nivåene Prompt, Steady og
+Firm. Det er en setningsstump, ikke en etikett, og nivåene beskrev *måten*
+framfor hvor villig den er til å fyre. Nå heter det `Sensitivity`, med
+`High`/`Medium`/`Low` — enumverdiene er uendret, så et lagret valg peker samme
+sted.
 
 De vendorerte headerne er **ikke** rørt — porten leser de samme prøvene
 detektoren alt leverer, så den koster ingenting.

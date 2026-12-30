@@ -59,24 +59,26 @@ module.exports = [
       {
         type: 'select',
         messageKey: 'LOOK_SENS',
-        label: 'How deliberate a look',
-        // Order must match LookGate in src/c/look_gate.h.
+        label: 'Sensitivity',
+        // Order must match LookGate in src/c/look_gate.h: 0 is the most
+        // willing to fire. The labels say that plainly rather than describing
+        // the manner, which is what 'Prompt/Steady/Firm' did.
         defaultValue: '1',
         options: [
-          { label: 'Prompt', value: '0' },
-          { label: 'Steady', value: '1' },
-          { label: 'Firm', value: '2' }
+          { label: 'High', value: '0' },
+          { label: 'Medium', value: '1' },
+          { label: 'Low', value: '2' }
         ]
       },
       {
         type: 'text',
-        defaultValue: 'Prompt lights the moment your wrist reaches the right angle, which can catch an arm on its way somewhere else. Steady and Firm want the angle held, and held squarer on, so they light a moment later.'
+        defaultValue: 'High lights the moment your wrist reaches the right angle, which can catch an arm on its way somewhere else. Medium and Low want the angle held, and held squarer on, so they light a moment later.'
       },
       {
         type: 'text',
         // The one setting here with a real battery cost, so it says so plainly
         // and starts off. The library's own figure is 2.6 wake-ups a second.
-        defaultValue: 'Lights the screen when you raise your wrist to read the watch, where the system needs a sharp shake. This keeps the motion sensor running, which uses more battery than anything else here, so it is off to start with. It stays dark during Quiet Time and sleep.'
+        defaultValue: 'Lights the screen when you raise your wrist to read the watch. This is not the watch\'s own motion backlight under Settings, which needs a shake and is set separately — leave that as you like it. This keeps the motion sensor running, which uses more battery than anything else here, so it is off to start with. It stays dark during Quiet Time and sleep.'
       },
       {
         type: 'text',

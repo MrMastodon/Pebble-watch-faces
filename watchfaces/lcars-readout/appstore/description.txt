@@ -1,37 +1,37 @@
 An LCARS-style readout for the Pebble Time 2, drawn black-on-white so it stays
 readable in daylight on the reflective screen.
 
-The clock sits in a hand-drawn computer frame with a stardate banner below it,
-and readouts for weather, temperature, heart rate, steps, battery and your
-phone connection.
+The clock sits in a hand-drawn computer frame with a stardate banner, and
+readouts for weather, temperature, heart rate, steps, battery and your phone.
 
 FIVE PALETTES, LIGHT AND DARK
 Galaxy Class, Intrepid Class, Cardassian, Red Alert and Emergency Power, each
-in light and dark. Ten looks in all.
+in light and dark.
 
 STARDATE
 The date reads as a stardate by default: YYDDD.T, the year, the day of the year
-and tenths of the day elapsed. Three ordinary formats are there too.
+and tenths of the day. Three ordinary formats are there too.
 
 FLICK FOR MORE
 Flick your wrist twice and for five seconds the date shows your next alarm and
 the sensor row shows sunrise and sunset. Either half can be switched off.
 
 WEATHER
-Open-Meteo, with no account and no API key. Updates every half hour and keeps
-the last reading when a fetch fails.
+Open-Meteo, no account and no API key. Updates every half hour and keeps the
+last reading when a fetch fails.
 
 LOOK TO LIGHT
-Can light the screen when you raise your wrist to read the watch, where the
-system needs a sharp shake. You set how deliberate the raise must be. Off by
-default: it costs battery.
+Lights the screen when you raise your wrist to read the watch. Not the watch's
+own motion backlight, which needs a shake and is set separately. Sensitivity is
+yours to set. Off by default: it costs battery. Wrist-raise detection by John
+Metsn (look-to-light, MIT).
 
 QUIET TIME
-The rail reads QUIET while Quiet Time is on, and nothing vibrates through it.
+The rail reads QUIET while it is on, and nothing vibrates through.
 
 SETTINGS
 Palette, dark mode, date format, temperature unit, vibration on disconnect,
-hourly chime, and the flick readouts.
+hourly chime and the flick readouts.
 
 PERMISSIONS
 All three are optional. Location and Internet (api.open-meteo.com) are for the
