@@ -55,20 +55,69 @@
       "VIBE_BT",
       "VIBE_HOURLY",
       "DARK_MODE",
-      "ALARM_PEEK"
+      "ALARM_PEEK",
+      "PALETTE"
     ],
     "resources": {
       "media": [
         {
           "type": "bitmap",
-          "name": "BACKGROUND",
-          "file": "images/background.png",
+          "name": "BACKGROUND_TNG",
+          "file": "images/background_tng.png",
           "memoryFormat": "4BitPalette"
         },
         {
           "type": "bitmap",
-          "name": "BACKGROUND_DARK",
-          "file": "images/background_dark.png",
+          "name": "BACKGROUND_TNG_DARK",
+          "file": "images/background_tng_dark.png",
+          "memoryFormat": "4BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "BACKGROUND_BLUE",
+          "file": "images/background_blue.png",
+          "memoryFormat": "4BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "BACKGROUND_BLUE_DARK",
+          "file": "images/background_blue_dark.png",
+          "memoryFormat": "4BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "BACKGROUND_OCHRE",
+          "file": "images/background_ochre.png",
+          "memoryFormat": "4BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "BACKGROUND_OCHRE_DARK",
+          "file": "images/background_ochre_dark.png",
+          "memoryFormat": "4BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "BACKGROUND_ALERT",
+          "file": "images/background_alert.png",
+          "memoryFormat": "4BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "BACKGROUND_ALERT_DARK",
+          "file": "images/background_alert_dark.png",
+          "memoryFormat": "4BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "BACKGROUND_MONO",
+          "file": "images/background_mono.png",
+          "memoryFormat": "4BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "BACKGROUND_MONO_DARK",
+          "file": "images/background_mono_dark.png",
           "memoryFormat": "4BitPalette"
         },
         {

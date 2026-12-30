@@ -29,10 +29,11 @@
 #define C_GROUND_DARK    GColorBlack
 #define C_TEXT_LIGHT     GColorBlack   // ink on the light ground
 #define C_TEXT_DARK      GColorWhite   // ...and on the dark one
-#define C_TEXT_ON_BLOCK  GColorBlack   // same in both themes
-// The bottom rail block is the darkest thing on the face, so its one label is
-// the exception: white reads 7.75:1 there where black manages 2.71:1.
-#define C_TEXT_ON_DARK   GColorWhite
+// LINK and the battery sit on rail blocks whose colour changes with the
+// palette, so their ink is not a constant — it comes from the generated table
+// in palette_ink.h, which measures each variant and picks the better of black
+// or white. It really does flip: on ochre and mono in dark mode the battery
+// needs black where every other variant wants white.
 
 // ---------------------------------------------------------------------------
 // Left rail. The battery sits in the bottom block (interior y 204..226). The
@@ -135,6 +136,18 @@
 // WMO codes in src/pkjs/index.js).
 // ---------------------------------------------------------------------------
 // Settings from the Clay panel. Values must match src/pkjs/config.js.
+// Colour palettes. Ground and ink belong to the theme; a palette only moves
+// the LCARS shapes. Order must match PALETTES in tools/prep_background.py and
+// the rows of s_palette_ink.
+typedef enum {
+  PAL_TNG   = 0,
+  PAL_BLUE  = 1,
+  PAL_OCHRE = 2,
+  PAL_ALERT = 3,
+  PAL_MONO  = 4,
+  PAL_COUNT = 5,
+} Palette;
+
 typedef enum {
   DATE_DMY = 0,   // 31.12.2026
   DATE_MDY = 1,   // 12.31.2026

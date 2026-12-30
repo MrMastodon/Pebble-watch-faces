@@ -10,6 +10,20 @@ module.exports = [
     items: [
       { type: 'heading', defaultValue: 'Appearance' },
       {
+        type: 'select',
+        messageKey: 'PALETTE',
+        label: 'Colour palette',
+        // Order must match the Palette enum in src/c/lcars_theme.h.
+        defaultValue: '0',
+        options: [
+          { label: 'Gold', value: '0' },
+          { label: 'Blue', value: '1' },
+          { label: 'Ochre', value: '2' },
+          { label: 'Red alert', value: '3' },
+          { label: 'Monochrome', value: '4' }
+        ]
+      },
+      {
         type: 'toggle',
         messageKey: 'DARK_MODE',
         label: 'Dark mode',
@@ -43,10 +57,12 @@ module.exports = [
         messageKey: 'DATE_FORMAT',
         label: 'Date format',
         defaultValue: '0',
+        // The pattern, not a sample date — the point is to show the shape of
+        // the format rather than make the reader decode an example.
         options: [
-          { label: '31.12.2026', value: '0' },
-          { label: '12.31.2026', value: '1' },
-          { label: '2026-12-31', value: '2' }
+          { label: 'DD.MM.YYYY', value: '0' },
+          { label: 'MM.DD.YYYY', value: '1' },
+          { label: 'YYYY-MM-DD', value: '2' }
         ]
       }
     ]

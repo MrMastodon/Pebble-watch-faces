@@ -172,7 +172,50 @@ Pebble-64 har nesten ingen varme mellomtoner — under `#FF0000` faller alt til
 lete etter en mørk farge som fungerer med svart. Paletten går fra 13 til 14
 farger, godt under 16-grensen for `4BitPalette`.
 
-## Palett
+## Paletter
+
+Fem fargepaletter, hver i lys og mørk — ti bakgrunnsbilder, alle utledet av
+`tools/prep_background.py` fra den samme håndtegnede illustrasjonen.
+
+![](palettes.png)
+
+**Det finnes ingen autoritativ LCARS-palett.** Kildene på nett spriker, og ingen
+er knyttet til Okudas produksjonsmateriale. Det betyr mindre enn man skulle tro:
+Pebble-64 har fire nivåer per kanal, så `#FF8800` og `#FFCE63` — de to verdiene
+kildene er mest enige om — snapper **begge** til `#FFAA55`, nøyaktig den
+oransjen illustrasjonen alt bruker. Palettene er derfor bygget *innenfor*
+Pebble-64, ikke hentet som hex-verdier.
+
+Bunn og blekk hører til temaet, ikke paletten. Det paletten flytter er de
+**tolv designfargene**, som deler seg rent i to roller målt på lengste
+sammenhengende stripe — samme spørsmål fryns-analysen stiller:
+
+| Rolle | Stripe | Behandling i mørk modus |
+|---|---|---|
+| Blokk (8 farger) | 48–95 px | står; de har eget omriss og bærer tekst |
+| Dekor (4 farger) | 9–10 px | lysnes hvis under 4:1 mot svart |
+
+Det erstattet den håndlagde TNG-regelen (`#5555AA`→`#AAAAFF`,
+`#000055`→`#5555AA`), som ikke ville overført til de andre palettene.
+
+**Sort-hvit er unntaket.** Pebble-64 har bare fire gråtoner, og to av dem *er*
+bunnen og blekket — en gråskala kan ikke holde formene klar av dem. Den bruker
+derfor alle fire, og mørk modus inverterer hele bildet i stedet for å bytte bunn
+og blekk. Det er også det alle mener med å invertere et svart-hvitt-bilde.
+
+### Tekstfargene kan ikke være konstanter
+
+`LINK` og batteriet sitter på skinneblokker som bytter farge med paletten.
+`prep_background.py` måler derfor hver variant og skriver
+`src/c/palette_ink.h` med beste blekk per palett og tema. Den gjør reelt
+arbeid: batteriet trenger **svart** i oker/mørk og hvit overalt ellers, og i
+sort-hvit snur både `LINK` og batteriet mellom temaene. Det er lett å misse for
+hånd.
+
+Laveste målte etikettkontrast over alle ti varianter er 5,24:1, godt over
+AA-grensen på 4,5.
+
+## Palett (kildeillustrasjonen)
 
 Illustrasjonen er tegnet direkte på Pebble-paletten, så den overlever
 konverteringen nesten intakt — bare 2,6 % av pikslene flytter seg, og det er
@@ -378,21 +421,22 @@ tilleggsendring.
 ## Innstillinger
 
 Panelet er bygget med **Clay** (`pebble-clay`, `src/pkjs/config.js`), som
-krever `enableMultiJS` — den var allerede på. Seks innstillinger:
+krever `enableMultiJS` — den var allerede på. Sju innstillinger:
 
 | Innstilling | Valg | Virker |
 |---|---|---|
-| Datoformat | `31.12.2026` / `12.31.2026` / `2026-12-31` | klokka bytter `strftime`-mønster |
+| Datoformat | `DD.MM.YYYY` / `MM.DD.YYYY` / `YYYY-MM-DD` | klokka bytter `strftime`-mønster |
 | Temperatur | Celsius / Fahrenheit | telefonen ber Open-Meteo om enheten |
 | Vibrering ved brudd | av / kort / lang | `buzz()` på klokka |
 | Timesignal | av / på | sjekk på `tm_min == 0` i tick-handleren |
+| Fargepalett | gull / blå / oker / rødalarm / sort-hvit | bytter bakgrunn og tekstfarger |
 | Dark mode | av / på | bytter bakgrunn, ikonsett og tekstfarger |
 | Dobbelt håndleddsvipp | av / på | viser neste alarm i 5 s |
 
 12/24-timers visning står med vilje **ikke** her — den leses av klokkas egen
 innstilling, se avsnittet over.
 
-Alle seks persisteres på klokka (`PKEY_DATE_FORMAT` og utover), så de
+Alle sju persisteres på klokka (`PKEY_DATE_FORMAT` og utover), så de
 overlever en omstart uten å vente på telefonen. Clay sender select-verdier som
 strenger og toggles som byte, så mottakssiden godtar begge former i stedet for
 å anta én.

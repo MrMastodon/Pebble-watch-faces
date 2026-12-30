@@ -2,6 +2,7 @@
 #include "lcars_theme.h"
 #include "clock_format.h"
 #include "alarm_peek.h"
+#include "palette_ink.h"
 
 static Window *s_window;
 static Layer *s_canvas;
@@ -45,6 +46,7 @@ static bool s_temp_fahrenheit = false;
 static int  s_vibe_bt = VIBE_SHORT;
 static bool s_vibe_hourly = false;
 static bool s_dark = false;
+static int  s_palette = PAL_TNG;
 static bool s_flick_enabled = true;
 
 // Peek state. s_peek_digits is empty when the date is showing normally, which
@@ -65,6 +67,7 @@ static uint64_t s_last_tap_ms;
 #define PKEY_VIBE_HOURLY 7
 #define PKEY_DARK_MODE   8
 #define PKEY_ALARM_PEEK  9
+#define PKEY_PALETTE    10
 
 // Defined down with the rest of the resource lifecycle, but called from
 // inbox_received() well above it.
@@ -80,6 +83,11 @@ static GColor ground_colour(void) {
 
 static GColor text_on_ground(void) {
   return s_dark ? C_TEXT_DARK : C_TEXT_LIGHT;
+}
+
+// Measured per variant at build time; see palette_ink.h.
+static PaletteInk current_ink(void) {
+  return s_palette_ink[s_palette][s_dark ? 1 : 0];
 }
 
 // A custom font that fails to load would otherwise be passed to
@@ -207,11 +215,12 @@ static void canvas_update_proc(Layer *layer, GContext *ctx) {
   // Both sit on LCARS blocks that keep their colour in both themes, so neither
   // follows the ground — but they sit on opposite ends of the rail's range and
   // need opposite inks.
-  graphics_context_set_text_color(ctx, C_TEXT_ON_DARK);
+  PaletteInk ink = current_ink();
+  graphics_context_set_text_color(ctx, ink.battery);
   draw_text(ctx, s_batt_text, s_font_batt, BATT_X, BATT_Y, BATT_W, BATT_H,
             GTextAlignmentCenter);
   if (s_connected) {
-    graphics_context_set_text_color(ctx, C_TEXT_ON_BLOCK);
+    graphics_context_set_text_color(ctx, ink.link);
     draw_text(ctx, "LINK", s_font_batt, LINK_X, LINK_Y, LINK_W, LINK_H,
               GTextAlignmentCenter);
   }
@@ -512,6 +521,15 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
       apply_alarm_peek_setting();
     }
   }
+  if ((t = dict_find(iter, MESSAGE_KEY_PALETTE))) {
+    int pal = (t->type == TUPLE_CSTRING) ? atoi(t->value->cstring)
+                                         : (int)t->value->int32;
+    if (pal >= 0 && pal < PAL_COUNT && pal != s_palette) {
+      s_palette = pal;
+      persist_write_int(PKEY_PALETTE, s_palette);
+      apply_theme();
+    }
+  }
   if ((t = dict_find(iter, MESSAGE_KEY_DARK_MODE))) {
     bool dark = (t->type == TUPLE_CSTRING) ? (atoi(t->value->cstring) != 0)
                                            : (t->value->int32 != 0);
@@ -557,8 +575,16 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
 // Only the active theme's bitmaps are held, so the heap cost is the same as it
 // was with one theme: a single background plus one icon set.
 static void load_theme_bitmaps(void) {
+  // Palette x theme. Ordered to match the Palette enum.
+  static const uint32_t backgrounds[PAL_COUNT][2] = {
+    { RESOURCE_ID_BACKGROUND_TNG,   RESOURCE_ID_BACKGROUND_TNG_DARK   },
+    { RESOURCE_ID_BACKGROUND_BLUE,  RESOURCE_ID_BACKGROUND_BLUE_DARK  },
+    { RESOURCE_ID_BACKGROUND_OCHRE, RESOURCE_ID_BACKGROUND_OCHRE_DARK },
+    { RESOURCE_ID_BACKGROUND_ALERT, RESOURCE_ID_BACKGROUND_ALERT_DARK },
+    { RESOURCE_ID_BACKGROUND_MONO,  RESOURCE_ID_BACKGROUND_MONO_DARK  },
+  };
   s_background = gbitmap_create_with_resource(
-      s_dark ? RESOURCE_ID_BACKGROUND_DARK : RESOURCE_ID_BACKGROUND);
+      backgrounds[s_palette][s_dark ? 1 : 0]);
 
   s_icon_clear    = load_icon(RESOURCE_ID_ICON_CLEAR,    RESOURCE_ID_ICON_CLEAR_W);
   s_icon_clear_n  = load_icon(RESOURCE_ID_ICON_CLEAR_N,  RESOURCE_ID_ICON_CLEAR_N_W);
@@ -636,6 +662,7 @@ static void init(void) {
   // straight away rather than loading the light theme and swapping it out.
   if (persist_exists(PKEY_DARK_MODE))   s_dark = persist_read_bool(PKEY_DARK_MODE);
   if (persist_exists(PKEY_ALARM_PEEK))  s_flick_enabled = persist_read_bool(PKEY_ALARM_PEEK);
+  if (persist_exists(PKEY_PALETTE))     s_palette = persist_read_int(PKEY_PALETTE);
 
   if (persist_exists(PKEY_DAY)) {
     s_is_day = persist_read_bool(PKEY_DAY);
