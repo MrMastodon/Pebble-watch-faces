@@ -36,8 +36,16 @@ module.exports = [
         defaultValue: true
       },
       {
+        type: 'toggle',
+        messageKey: 'SUN_PEEK',
+        label: 'Flick twice for sun times',
+        defaultValue: true
+      },
+      {
         type: 'text',
-        defaultValue: 'Flick your wrist twice, quickly, to swap the date for your next alarm for five seconds.'
+        // One gesture, two halves. Said once here rather than twice above, so
+        // the panel does not repeat itself for each toggle.
+        defaultValue: 'Flick your wrist twice, quickly. For five seconds the date shows your next alarm, and the sensor row shows sunrise and sunset. Each half can be turned off on its own.'
       },
       {
         type: 'text',

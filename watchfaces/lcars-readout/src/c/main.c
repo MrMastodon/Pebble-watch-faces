@@ -4,6 +4,7 @@
 #include "alarm_peek.h"
 #include "palette_ink.h"
 #include "stardate.h"
+#include "sun_peek.h"
 
 static Window *s_window;
 static Layer *s_canvas;
@@ -49,6 +50,13 @@ static bool s_vibe_hourly = false;
 static bool s_dark = false;
 static int  s_palette = PAL_TNG;
 static bool s_flick_enabled = true;
+static bool s_sun_peek_enabled = true;
+// Today's sunrise and sunset, then tomorrow's. 0 means the event does not
+// exist — polar day or night, not a transport failure.
+static int32_t s_sun[SUN_EVENTS];
+static char s_sun_rise[8];
+static char s_sun_set[8];
+static bool s_sun_showing;
 
 // Peek state. s_peek_digits is empty when the date is showing normally, which
 // is what selects the peek path in the draw code.
@@ -69,6 +77,8 @@ static uint64_t s_last_tap_ms;
 #define PKEY_DARK_MODE   8
 #define PKEY_ALARM_PEEK  9
 #define PKEY_PALETTE    10
+#define PKEY_SUN_PEEK   11
+#define PKEY_SUN_TIMES  12
 
 // Defined down with the rest of the resource lifecycle, but called from
 // inbox_received() well above it.
@@ -158,6 +168,31 @@ static void draw_clock(GContext *ctx) {
 // The time is formatted the same way the clock is, through clock_format_12h(),
 // so the peek follows the watch's 12/24-hour setting instead of inventing its
 // own.
+// Takes over the SENSORS / VITALS row for the peek's five seconds. Both labels
+// are painted into the artwork, so they have to be overpainted — the same move
+// draw_peek() makes on STARDATE.
+static void draw_sun_peek(GContext *ctx) {
+  graphics_context_set_fill_color(ctx, ground_colour());
+  graphics_fill_rect(ctx, GRect(SUN_L1_X, SUN_LABEL_Y, SUN_L1_W, SUN_LABEL_H),
+                     0, GCornerNone);
+  graphics_fill_rect(ctx, GRect(SUN_L2_X, SUN_LABEL_Y, SUN_L2_W, SUN_LABEL_H),
+                     0, GCornerNone);
+  // Clears the painted heart along with the values. The weather icon needs no
+  // clearing: it is drawn by us, and we simply do not draw it while peeking.
+  graphics_fill_rect(ctx, GRect(CONT_X, SUN_BAND_Y, CONT_W, SUN_BAND_H),
+                     0, GCornerNone);
+
+  graphics_context_set_text_color(ctx, text_on_ground());
+  draw_text(ctx, "RISE", s_font_batt, SUN_L1_X, SUN_LABEL_Y,
+            SUN_L1_W, SUN_LABEL_H, GTextAlignmentCenter);
+  draw_text(ctx, "SET", s_font_batt, SUN_L2_X, SUN_LABEL_Y,
+            SUN_L2_W, SUN_LABEL_H, GTextAlignmentCenter);
+  draw_text(ctx, s_sun_rise, s_font_value, SUN_V1_X, SUN_VAL_Y,
+            SUN_V1_W, SUN_VAL_H, GTextAlignmentCenter);
+  draw_text(ctx, s_sun_set, s_font_value, SUN_V2_X, SUN_VAL_Y,
+            SUN_V2_W, SUN_VAL_H, GTextAlignmentCenter);
+}
+
 static void draw_peek(GContext *ctx) {
   graphics_context_set_fill_color(ctx, ground_colour());
   graphics_fill_rect(ctx, GRect(LABEL_X, LABEL_Y, LABEL_W, LABEL_H), 0, GCornerNone);
@@ -235,16 +270,20 @@ static void canvas_update_proc(Layer *layer, GContext *ctx) {
   }
   graphics_context_set_text_color(ctx, text_on_ground());
 
-  if (s_icon_cond) {
-    graphics_context_set_compositing_mode(ctx, GCompOpSet);
-    graphics_draw_bitmap_in_rect(
-        ctx, s_icon_cond, GRect(COND_ICON_X, COND_ICON_Y, ICON_SZ, ICON_SZ));
-  }
+  if (s_sun_showing) {
+    draw_sun_peek(ctx);
+  } else {
+    if (s_icon_cond) {
+      graphics_context_set_compositing_mode(ctx, GCompOpSet);
+      graphics_draw_bitmap_in_rect(
+          ctx, s_icon_cond, GRect(COND_ICON_X, COND_ICON_Y, ICON_SZ, ICON_SZ));
+    }
 
-  draw_text(ctx, s_cond_text, s_font_value, COND_TEXT_X, COND_TEXT_Y,
-            COND_TEXT_W, COND_TEXT_H, GTextAlignmentLeft);
-  draw_text(ctx, s_hr_text, s_font_value, HR_TEXT_X, HR_TEXT_Y,
-            HR_TEXT_W, HR_TEXT_H, GTextAlignmentLeft);
+    draw_text(ctx, s_cond_text, s_font_value, COND_TEXT_X, COND_TEXT_Y,
+              COND_TEXT_W, COND_TEXT_H, GTextAlignmentLeft);
+    draw_text(ctx, s_hr_text, s_font_value, HR_TEXT_X, HR_TEXT_Y,
+              HR_TEXT_W, HR_TEXT_H, GTextAlignmentLeft);
+  }
   draw_text(ctx, s_temp_text, s_font_value, TEMP_TEXT_X, TEMP_TEXT_Y,
             TEMP_TEXT_W, TEMP_TEXT_H, GTextAlignmentLeft);
   draw_text(ctx, s_steps_text, s_font_value, STEPS_TEXT_X, STEPS_TEXT_Y,
@@ -337,7 +376,34 @@ static void end_peek(void *unused) {
   s_peek_timer = NULL;
   s_peek_digits[0] = '\0';
   s_peek_suffix[0] = '\0';
+  s_sun_showing = false;
   if (s_canvas) layer_mark_dirty(s_canvas);
+}
+
+// Formats one event into buf. In 12-hour mode the AM/PM suffix is dropped:
+// the labels above already say which is which, and neither field has room for
+// it. A sunrise at 7:34 is not going to be mistaken for the evening.
+static void format_sun(int32_t at, char *buf, size_t n) {
+  if (at == 0) { strncpy(buf, "--:--", n); buf[n - 1] = '\0'; return; }
+  time_t when = (time_t)at;
+  struct tm *t = localtime(&when);
+  if (clock_is_24h_style()) {
+    strftime(buf, n, "%H:%M", t);
+  } else {
+    char suffix[4];
+    clock_format_12h(t->tm_hour, t->tm_min, buf, n, suffix, sizeof(suffix));
+  }
+}
+
+// The two shown are not simply today's pair: after today's sunset the next
+// sunrise is tomorrow's, so the row would otherwise read a time that has gone.
+static void fill_sun_text(void) {
+  int rise, set;
+  sun_pair((int32_t)time(NULL), s_sun, &rise, &set);
+  // -1, or a slot holding 0, both mean there is nothing to show: no data has
+  // arrived yet, or the sun does not rise or set here at all this week.
+  format_sun(rise >= 0 ? s_sun[rise] : 0, s_sun_rise, sizeof(s_sun_rise));
+  format_sun(set  >= 0 ? s_sun[set]  : 0, s_sun_set,  sizeof(s_sun_set));
 }
 
 static void start_peek(void) {
@@ -356,6 +422,11 @@ static void start_peek(void) {
     strcpy(s_peek_digits, "--:--");
     s_peek_suffix[0] = '\0';
   }
+
+  // Each half of the peek is independent, so turning the alarm off still
+  // leaves the sun row on the same flick.
+  if (!s_flick_enabled) { s_peek_digits[0] = '\0'; s_peek_suffix[0] = '\0'; }
+  if (s_sun_peek_enabled) { fill_sun_text(); s_sun_showing = true; }
 
   // Tapping again while it is up restarts the five seconds rather than
   // stacking a second timer on top of the first.
@@ -392,11 +463,14 @@ static void tap_handler(AccelAxisType axis, int32_t direction) {
 // check to make: every Pebble has an accelerometer, unlike the touchscreen.
 static void apply_alarm_peek_setting(void) {
   static bool subscribed = false;
+  // One gesture serves both halves, so the tap service is wanted as long as
+  // either is on.
+  bool wanted = s_flick_enabled || s_sun_peek_enabled;
 
-  if (s_flick_enabled && !subscribed) {
+  if (wanted && !subscribed) {
     accel_tap_service_subscribe(tap_handler);
     subscribed = true;
-  } else if (!s_flick_enabled && subscribed) {
+  } else if (!wanted && subscribed) {
     accel_tap_service_unsubscribe();
     subscribed = false;
     if (s_peek_timer) { app_timer_cancel(s_peek_timer); s_peek_timer = NULL; }
@@ -534,6 +608,32 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
       s_flick_enabled = on;
       persist_write_bool(PKEY_ALARM_PEEK, s_flick_enabled);
       apply_alarm_peek_setting();
+    }
+  }
+
+  if ((t = dict_find(iter, MESSAGE_KEY_SUN_PEEK))) {
+    bool on = (t->type == TUPLE_CSTRING) ? (atoi(t->value->cstring) != 0)
+                                         : (t->value->int32 != 0);
+    if (on != s_sun_peek_enabled) {
+      s_sun_peek_enabled = on;
+      persist_write_bool(PKEY_SUN_PEEK, s_sun_peek_enabled);
+      apply_alarm_peek_setting();
+    }
+  }
+
+  // The four arrive together on every weather fetch, so they are taken as a
+  // set: a partial update would leave today's pair beside tomorrow's stale one.
+  {
+    Tuple *r0 = dict_find(iter, MESSAGE_KEY_SUN_R0);
+    Tuple *s0 = dict_find(iter, MESSAGE_KEY_SUN_S0);
+    Tuple *r1 = dict_find(iter, MESSAGE_KEY_SUN_R1);
+    Tuple *s1 = dict_find(iter, MESSAGE_KEY_SUN_S1);
+    if (r0 && s0 && r1 && s1) {
+      s_sun[0] = r0->value->int32;
+      s_sun[1] = s0->value->int32;
+      s_sun[2] = r1->value->int32;
+      s_sun[3] = s1->value->int32;
+      persist_write_data(PKEY_SUN_TIMES, s_sun, sizeof(s_sun));
     }
   }
   if ((t = dict_find(iter, MESSAGE_KEY_PALETTE))) {
@@ -677,6 +777,11 @@ static void init(void) {
   // straight away rather than loading the light theme and swapping it out.
   if (persist_exists(PKEY_DARK_MODE))   s_dark = persist_read_bool(PKEY_DARK_MODE);
   if (persist_exists(PKEY_ALARM_PEEK))  s_flick_enabled = persist_read_bool(PKEY_ALARM_PEEK);
+  if (persist_exists(PKEY_SUN_PEEK))    s_sun_peek_enabled = persist_read_bool(PKEY_SUN_PEEK);
+  // Stored as one blob rather than four keys: they are written together on
+  // every weather fetch and are meaningless apart.
+  if (persist_exists(PKEY_SUN_TIMES))
+    persist_read_data(PKEY_SUN_TIMES, s_sun, sizeof(s_sun));
   if (persist_exists(PKEY_PALETTE))     s_palette = persist_read_int(PKEY_PALETTE);
 
   if (persist_exists(PKEY_DAY)) {

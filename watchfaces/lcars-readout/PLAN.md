@@ -84,6 +84,53 @@ Bare det aktive temaets bitmaps holdes i minnet, så heapen er uendret — én
 bakgrunn og ett ikonsett om gangen. `apply_theme()` frigjør før den allokerer,
 så toppbruken aldri holder to bakgrunner.
 
+## Soloppgang og solnedgang
+
+Samme håndleddsvipp som viser neste alarm tar også over `SENSORS`/`VITALS`-raden
+i fem sekunder: etikettene blir `RISE` og `SET`, og værforkortelsen og pulsen
+blir to klokkeslett. Hver halvdel har sin egen bryter i panelet.
+
+### Henting
+
+`&daily=sunrise,sunset&timezone=auto&timeformat=unixtime&forecast_days=2`.
+`timezone` er påkrevd når `daily` brukes — Open-Meteo avviser kallet uten.
+`unixtime` holder verdiene absolutte, så klokka formaterer med sin egen
+`localtime()` og sommertid ordner seg selv. Ingenting vi leste fra før er et
+tidsstempel, så formatbyttet rører ikke værkoden.
+
+**To døgn, ikke ett.** Mellom soloppgang og solnedgang er *neste* soloppgang
+morgendagens. Viste vi dagens, ville raden stå med et klokkeslett som er
+passert — den ene feilen denne visningen ikke har lov til å gjøre.
+`sun_pair()` i `src/c/sun_peek.h` velger paret, og `tools/test_sun_peek.c`
+dekker nettopp det tilfellet.
+
+**Polarnatt og midnattssol er ikke en feiltilstand.** Nord for polarsirkelen
+returnerer Open-Meteo `null`, og store deler av Norge ligger der. Null sendes
+som 0, og raden viser `--:--`.
+
+### To mål som bommet
+
+`SUNSET` målte 40 px i et 41 px felt i PIL — og kom ut av klokka som `SUNS…`.
+Firmware-rasterizeren er ikke PIL, og én piksel margin er ingen margin. Derfor
+`RISE`/`SET`, som er den vanlige astronomiske paringen uansett, med 29 og 23 px
+å gå på.
+
+Verdiene måtte få **egne, bredere felt enn etikettene**: bredeste `HH:MM` i
+Antonio 22 er `20:00` på 47 px, som ikke får plass i gapet `VITALS` står i.
+Båndet males over fra kant til kant, så det er ingenting i veien for å gå
+bredere enn etiketten.
+
+### Overmaling
+
+Etikettene er malt inn i illustrasjonen, så de må males over — samme trekk som
+`NEXT ALM` gjør på `STARDATE`. Feltene er gapene mellom de fargede
+endekapslene, målt på bitmapen: `x62..114` og `x135..175`. Båndet `y154..181`
+inneholder bare det innmalte hjertet; alt annet er bunn, og neste malte element
+starter på y182.
+
+Verifisert mot et skjermbilde uten vipp: **null piksler** endret utenfor de tre
+feltene, og alle fem endekapsler urørt.
+
 ## Quiet Time
 
 Facet har alltid respektert Quiet Time — `buzz()` sjekker

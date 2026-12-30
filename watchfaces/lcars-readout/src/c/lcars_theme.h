@@ -126,6 +126,45 @@
 #define COND_TEXT_Y 159
 #define COND_TEXT_H 15
 
+// The sun peek, which rides the same wrist flick as the alarm and takes over
+// the SENSORS / VITALS row for its five seconds.
+//
+// Both labels are painted into the artwork, so showing different ones means
+// overpainting — the same move the NEXT ALM peek makes on STARDATE. The fields
+// below are the clear gaps between the coloured end-caps, measured off
+// background_tng.png; writing outside them would eat a cap's black outline.
+//
+//   SENSORS sits in x62..114 (53 px)
+//   VITALS  sits in x135..175 (41 px)
+//
+// RISE and SET rather than SUNRISE and SUNSET. SUNSET measured 40px against a
+// 41px field in PIL and still came out of the watch as "SUNS...": the firmware
+// rasterizer is not PIL, and a one-pixel margin is not a margin. RISE and SET
+// leave 29 and 23px, and are the ordinary astronomical pair anyway.
+#define SUN_L1_X 62
+#define SUN_L1_W 53
+#define SUN_L2_X 135
+#define SUN_L2_W 41
+#define SUN_LABEL_Y 140
+#define SUN_LABEL_H 14
+
+// The value band holds nothing but the painted heart (x128..144, y161..175);
+// everything else from y154 to y181 is ground, and the next painted element
+// starts at y182. So the whole band can be cleared and rewritten.
+#define SUN_BAND_Y 154
+#define SUN_BAND_H 28
+#define SUN_VAL_Y 159
+#define SUN_VAL_H 20
+
+// The values get wider boxes than their labels, centred on them. They have to:
+// the widest HH:MM in Antonio 22 is "20:00" at 47px, which does not fit the
+// 41px gap VITALS sits in. The band is cleared end to end, so there is nothing
+// in the way of spilling past the label's width.
+#define SUN_V1_X 58
+#define SUN_V1_W 60
+#define SUN_V2_X 125
+#define SUN_V2_W 60
+
 #define HR_TEXT_X 147           // right of the heart
 #define HR_TEXT_W (198 - HR_TEXT_X)
 #define HR_TEXT_Y 159

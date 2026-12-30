@@ -96,8 +96,14 @@ function fetchWeather(lat, lon, attempt) {
     return;
   }
 
+  // daily needs timezone — Open-Meteo rejects the request without it. unixtime
+  // keeps the values absolute, so the watch formats them with its own
+  // localtime() and daylight saving takes care of itself. Two days, so the
+  // readout stays right after today's sunset and after a day with no fetch.
   var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat +
             '&longitude=' + lon + '&current=temperature_2m,weather_code,is_day' +
+            '&daily=sunrise,sunset&timezone=auto&timeformat=unixtime' +
+            '&forecast_days=2' +
             '&temperature_unit=' + tempUnit();
 
   var req = new XMLHttpRequest();
@@ -113,14 +119,28 @@ function fetchWeather(lat, lon, attempt) {
   req.onload = function () {
     if (req.status !== 200) return failed('http ' + req.status);
     try {
-      var current = JSON.parse(req.responseText).current;
+      var parsed = JSON.parse(req.responseText);
+      var current = parsed.current;
+      // Above the Arctic Circle the sun may not rise or set at all, and
+      // Open-Meteo returns null for those days. Much of Norway is up there, so
+      // this is ordinary. Zero means "no such event"; the watch knows.
+      var daily = parsed.daily || {};
+      function sunAt(key, day) {
+        var v = daily[key] && daily[key][day];
+        return (typeof v === 'number') ? v : 0;
+      }
       send({
         CONDITION: conditionFromWmo(current.weather_code),
         TEMPERATURE: Math.round(current.temperature_2m),
         // Drives the moon variants for clear and partly-cloudy.
         IS_DAY: current.is_day ? 1 : 0,
         // So the watch knows which suffix to print.
-        TEMP_UNIT: tempUnit() === 'fahrenheit' ? 1 : 0
+        TEMP_UNIT: tempUnit() === 'fahrenheit' ? 1 : 0,
+        // Chronological: today's rise and set, then tomorrow's.
+        SUN_R0: sunAt('sunrise', 0),
+        SUN_S0: sunAt('sunset', 0),
+        SUN_R1: sunAt('sunrise', 1),
+        SUN_S1: sunAt('sunset', 1)
       });
     } catch (e) {
       failed('parse error: ' + e);

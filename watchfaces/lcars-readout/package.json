@@ -56,7 +56,12 @@
       "VIBE_HOURLY",
       "DARK_MODE",
       "ALARM_PEEK",
-      "PALETTE"
+      "PALETTE",
+      "SUN_PEEK",
+      "SUN_R0",
+      "SUN_S0",
+      "SUN_R1",
+      "SUN_S1"
     ],
     "resources": {
       "media": [
@@ -142,7 +147,7 @@
           "type": "font",
           "name": "FONT_ANTONIO_16",
           "file": "fonts/Antonio-Bold.ttf",
-          "characterRegex": "[0-9%AEIKLMNPQRTUX-]"
+          "characterRegex": "[0-9%AEIKLMNPQRSTUX-]"
         },
         {
           "type": "bitmap",
